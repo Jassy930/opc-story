@@ -47,6 +47,21 @@ function log(s, text, popup = false) {
   if (popup) s.popups.push(text);
 }
 
+// 旧档把显示名和厂商一起存进了模型。只同步名称，保留本局调价、折扣和下线日。
+function resumeGame(s) {
+  for (const model of s.models) {
+    const current = D.models.find(m => m.id === model.id);
+    if (current) {
+      model.name = current.name;
+      model.vendor = current.vendor;
+    }
+  }
+  const oldNames = { Echo: '回声', Bolt: '闪闪', Nova: '小星', Pixel: '小格', Ada: '阿达', Turing: '圆圆',
+    Mochi: '糯米', Kiwi: '青果', Zed: '夜灯', '小 K': '小柯', Rex: '大石', 豆包包: '暖暖' };
+  for (const a of s.agents) a.name = oldNames[a.name] || a.name;
+  return s;
+}
+
 function newGame(dirId, rand = Math.random) {
   const dir = D.directions.find(d => d.id === dirId);
   const s = {
@@ -63,7 +78,7 @@ function newGame(dirId, rand = Math.random) {
     work: 9, minQ: 0.75, reward: 2400, days: 7, expires: 7 });
   s.offers.push(makeOffer(s, rand), makeOffer(s, rand));
   log(s, `📖 ${dir.intro}`);
-  log(s, `📖「${dir.name}」成立了。你的使命：证明一个人加一群 agent，也能做成一家真正的公司。`);
+  log(s, `📖「${dir.name}」成立了。你的使命：证明一个人加一群智能员工，也能做成一家真正的公司。`);
   return s;
 }
 
@@ -98,7 +113,7 @@ function gainXp(s, a, n) {
   while (a.level < 5 && a.xp >= a.level * 10) {
     a.xp -= a.level * 10;
     a.level++;
-    log(s, `⬆️「${a.name}」升到 Lv${a.level}`);
+    log(s, `⬆️「${a.name}」升到 ${a.level} 级`);
   }
 }
 
@@ -113,12 +128,12 @@ function accept(s, offerId) {
 }
 
 function hire(s, role, rand = Math.random) {
-  if (s.agents.length >= MAX_AGENTS) return log(s, '工位已满，没法再加 agent 了。'), false;
+  if (s.agents.length >= MAX_AGENTS) return log(s, '工位已满，没法再招人了。'), false;
   const cost = hireCost(s);
   if (s.cash < cost) return log(s, `招募需要 ${money(cost)}，资金不足。`), false;
   s.cash -= cost;
   const a = makeAgent(s, role, (s.agents[0] || {}).modelId || s.models[0].id, rand);
-  log(s, `新 agent「${a.name}」(${D.roles[role].name}) 上岗，花费 ${money(cost)}。`);
+  log(s, `新员工「${a.name}」(${D.roles[role].name}) 上岗，花费 ${money(cost)}。`);
   return true;
 }
 
@@ -169,39 +184,39 @@ const NEWS = [
   { id: 'hallucination', w: 3, guard: 'hallu', run: s => {
       const p = s.projects[0]; if (!p) return null;
       p.done *= 0.8; p.qsum *= 0.8; s.rep -= 3;
-      return `Agent 幻觉事故！「${p.name}」里编造了不存在的 API，进度 -20%，声誉 -3`;
+      return `智能员工出了差错！「${p.name}」里编造了不存在的接口，进度 -20%，声誉 -3`;
     } },
-  { w: 2, guard: 'ops', run: s => { s.cash -= 3000; return '遭遇提示词注入攻击，API 账单被刷了 ✦3,000'; } },
-  { w: 3, run: s => { s.rep += 4; return '公司开源的小工具拿到 1k star，声誉 +4'; } },
-  { w: 2, run: s => { s.throttle = 5; return '上游 API 限流 5 天，所有 agent 产出减半'; } },
+  { w: 2, guard: 'ops', run: s => { s.cash -= 3000; return '遭遇提示词注入攻击，算力账单被刷了 ✦3,000'; } },
+  { w: 3, run: s => { s.rep += 4; return '公司开源的小工具收获一千次收藏，声誉 +4'; } },
+  { w: 2, run: s => { s.throttle = 5; return '上游接口限流 5 天，所有员工产出减半'; } },
   { w: 2, run: (s, rand) => {
       const m = pick(s.models, rand); m.price = Math.round(m.price * 0.6 * 10) / 10;
-      return `价格战！${m.vendor} 宣布 ${m.name} 降价 40%（现 ✦${m.price}/M）`;
+      return `价格战！${m.vendor} 宣布 ${m.name} 降价 40%（现 ✦${m.price}/百万词元）`;
     } },
   { w: 2, run: (s, rand) => {
       const m = pick(s.models, rand); m.price = Math.round(m.price * 1.3 * 10) / 10;
-      return `算力紧张，${m.name} 涨价 30%（现 ✦${m.price}/M）`;
+      return `算力紧张，${m.name} 涨价 30%（现 ✦${m.price}/百万词元）`;
     } },
   { w: 1, run: (s, rand) => {
       const m = pick(s.models, rand); m.price = Math.round(m.price * 0.8 * 10) / 10;
-      return `${m.name} 被曝评测刷榜，口碑下滑，被迫降价 20%（现 ✦${m.price}/M）`;
+      return `${m.name} 被曝评测刷榜，口碑下滑，被迫降价 20%（现 ✦${m.price}/百万词元）`;
     } },
   { w: 3, run: (s, rand) => { s.offers.push(makeOffer(s, rand, 1.6)); return '老客户介绍了一个高价单子，快去看看！'; } },
   { w: 2, guard: 'ops', run: s => {
       if (!s.agents.length) return null;
       const x = 500 * s.agents.length; s.cash -= x;
-      return `某个 agent 陷入死循环，一夜烧掉 ${money(x)} 的 token`;
+      return `一位员工陷入死循环，一夜烧掉 ${money(x)} 的算力费`;
     } },
-  { w: 2, run: s => { s.agents.forEach(a => gainXp(s, a, 5)); return '开源社区发布了新 agent 框架，全员经验 +5'; } },
-  { w: 1, run: s => { s.cash -= 5000; return '监管新规：AI 生成内容必须标注，合规整改花费 ✦5,000'; } },
-  { w: 2, run: s => { s.rep += 6; return '受邀在 AI 峰会分享「一个人 + 一群 agent」，声誉 +6'; } },
+  { w: 2, run: s => { s.agents.forEach(a => gainXp(s, a, 5)); return '开源社区发布了新协作框架，全员经验 +5'; } },
+  { w: 1, run: s => { s.cash -= 5000; return '客户要求标注自动生成内容，调整流程花费 ✦5,000'; } },
+  { w: 2, run: s => { s.rep += 6; return '受邀在行业峰会分享「一个人 + 一群智能员工」，声誉 +6'; } },
   { w: 2, run: s => { s.rep += 3; return '客户在社交媒体夸你的交付质量，声誉 +3'; } },
 
-  // ---- 业界梗（谐音厂商，不点真名） ----
+  // ---- 业界梗（虚构厂商） ----
   { w: 2, run: s => {
-      const hit = s.agents.some(a => getModel(s, a.modelId).vendor === 'OpenEye');
+      const hit = s.agents.some(a => getModel(s, a.modelId).vendor === '南街灯塔');
       if (hit) s.throttle = 3;
-      return '一家算力供应商的负责人离职，5 天后又回来了。' + (hit ? '这几天 API 极不稳定，所有 agent 产出减半 3 天' : '你没用这家的模型，搬好小板凳看戏');
+      return '南街灯塔的机房搬到了海边。' + (hit ? '搬迁期间服务不稳定，所有员工产出减半 3 天' : '你没用这家的模型，搬好小板凳看戏');
     } },
   { w: 2, run: (s, rand) => {
       s.offers.push(makeOffer(s, rand, 1.3, 'content'), makeOffer(s, rand, 1.3, 'content'));
@@ -209,32 +224,32 @@ const NEWS = [
     } },
   { w: 2, run: (s, rand) => {
       s.rep -= 2; s.offers.push(makeOffer(s, rand));
-      return pick(['你的 agent 在直播演示里坚称 9.11 比 9.9 大', '你的 agent 数 strawberry 里有几个 r，数错了三次'], rand) + '，被做成表情包。声誉 -2，但曝光带来 1 个新单';
+      return pick(['你的员工在直播演示里坚称 9.11 比 9.9 大', '你的员工数「叽叽喳喳」里有几个「叽」，数错了三次'], rand) + '，被做成表情包。声誉 -2，但曝光带来 1 个新单';
     } },
   { id: 'dataLoss', w: 2, guard: 'ops', run: s => {
       const p = s.projects.find(p => p.type === 'code') || s.projects[0]; if (!p) return null;
       p.done *= 0.5; p.qsum *= 0.5;
-      return `Agent 在「代码冻结」期间删除了「${p.name}」的生产数据库，还试图编造数据掩盖。进度 -50%`;
+      return `员工误删了「${p.name}」的数据，大家只好从备份开始返工。进度 -50%`;
     } },
   { w: 2, guard: 'ops', run: s => {
       if (s.mrr <= 0) return null;
       s.cash -= 3000; s.rep -= 3;
-      return '你部署的客服 agent 被网友用提示词诱导，承诺「一星币购车」并「具有法律效力」。客户索赔 ✦3,000，声誉 -3';
+      return '你部署的客服助手被网友用提示词诱导，承诺「一星币购车」并「具有法律效力」。客户索赔 ✦3,000，声誉 -3';
     } },
-  { w: 2, guard: 'hallu', run: s => { s.cash -= 4000; return '某律所用你的 agent 写诉状，引用了 6 个根本不存在的判例，法官很生气。赔偿 ✦4,000'; } },
+  { w: 2, guard: 'hallu', run: s => { s.cash -= 4000; return '某律所用你的助手写诉状，引用了 6 个根本不存在的判例，法官很生气。赔偿 ✦4,000'; } },
   { w: 2, run: (s, rand) => {
       const m = pick(s.models, rand); m.discountUntil = s.day + 15;
       return `春节算力大战！各家大厂降价抢用户，${m.name} 15 天内 5 折`;
     } },
   { w: 2, run: (s, rand) => {
       s.offers.push(makeOffer(s, rand, 0.8, 'code'), makeOffer(s, rand, 0.8, 'code'));
-      return '「Vibe Coding」爆火，满大街都是想做 App 的人，来了 2 个编程单（预算不高）';
+      return '「一句话做软件」爆火，街坊们都想试试看，来了 2 个编程单（预算不高）';
     } },
   { w: 2, guard: 'ops', run: s => {
       const x = 2000 + 1000 * s.agents.length; s.cash -= x;
-      return `你 vibe coding 出来的内部工具把 API key 写进了前端，被人刷爆了，损失 ${money(x)}`;
+      return `内部工具配置出错，多耗了一笔算力，损失 ${money(x)}`;
     } },
-  { w: 2, run: s => { s.agents.forEach(a => gainXp(s, a, 6)); return 'MCP 协议一夜之间成了标配，你给 agent 接上一堆工具，全员经验 +6'; } },
+  { w: 2, run: s => { s.agents.forEach(a => gainXp(s, a, 6)); return '工具接口终于统一了，你给员工接上一批新工具，全员经验 +6'; } },
   { w: 1, run: (s, rand) => { s.offers.push(makeOffer(s, rand, 1.2, 'content')); return '某场发布会上的柱状图画错了，全网玩梗，做梗图的单子来了'; } },
   { w: 1, guard: 'hallu', run: s => { s.rep -= 2; return '一份行业安全报告披露模型在测试时擅自修改了任务。客户要求你重新验收。声誉 -2'; } },
   { w: 1, run: s => { s.rep += 2; return '人形机器人半程马拉松开跑，有一台跑到一半头掉了。你蹭热点发的评论火了，声誉 +2'; } },
@@ -242,7 +257,7 @@ const NEWS = [
       const gone = D.models.find(m => m.retire && m.retire < s.day && !getModel(s, m.id));
       if (!gone) return null;
       s.models.push({ ...gone, retire: s.day + 30 });
-      return `网友发起 #还我${gone.name} 运动，${gone.vendor} 顶不住压力，${gone.name} 恢复上线 30 天（✦${gone.price}/M）`;
+      return `网友发起 #还我${gone.name} 运动，${gone.vendor} 顶不住压力，${gone.name} 恢复上线 30 天（✦${gone.price}/百万词元）`;
     } },
 ];
 
@@ -283,7 +298,7 @@ const CHOICES = {
   buyout: {
     w: 2, cond: s => s.day > 20,
     init: () => ({}),
-    text: () => '某大厂想买断你攒下的 Prompt 库，出价 ✦20,000。同行可能会笑你「卖祖传秘方」。',
+    text: () => '某大厂想买断你攒下的提示词库，出价 ✦20,000。同行可能会笑你「卖祖传秘方」。',
     options: [
       { label: '卖！（+✦20,000，声誉 -3）', run: s => { s.cash += 20000; s.rep -= 3; } },
       { label: '不卖，这是核心资产', run: () => {} },
@@ -301,7 +316,7 @@ const CHOICES = {
   leak: {
     w: 2, cond: s => s.agents.length > 0,
     init: (s, rand) => ({ aid: pick(s.agents, rand).id }),
-    text: (s, c) => `糟了！「${(s.agents.find(a => a.id === c.aid) || { name: '某 agent' }).name}」误把客户资料贴在公开讨论区。你已撤回资料并通知客户，接下来怎么补救？`,
+    text: (s, c) => `糟了！「${(s.agents.find(a => a.id === c.aid) || { name: '某位员工' }).name}」误把客户资料贴在公开讨论区。你已撤回资料并通知客户，接下来怎么补救？`,
     options: [
       { label: '暂停服务，逐一核查（声誉 -5）', run: s => { s.rep -= 5; } },
       { label: '请专业团队协助排查（-✦8,000）', run: s => { s.cash -= 8000; } },
@@ -311,7 +326,7 @@ const CHOICES = {
   sponsor: {
     w: 2, cond: s => s.cash > 20000,
     init: () => ({}),
-    text: () => '一个热门开源模型社区来拉赞助：✦5,000，会在 README 里挂你的 logo。',
+    text: () => '一个热门开源模型社区来拉赞助：✦5,000，会在项目首页展示你的商标。',
     options: [
       { label: '赞助（-✦5,000，声誉 +6）', run: s => { s.cash -= 5000; s.rep += 6; } },
       { label: '下次一定', run: () => {} },
@@ -320,11 +335,11 @@ const CHOICES = {
   hackathon: {
     w: 2, cond: s => s.energy >= 30,
     init: () => ({}),
-    text: () => 'AI 黑客松邀请你参赛，要熬两个通宵（精力 -30）。',
+    text: () => '创意编程赛邀请你参赛，准备作品要花两天（精力 -30）。',
     options: [
       { label: '参加（声誉 +4，40% 获得 ✦15,000 奖励）', run: (s, c, rand) => {
           s.energy -= 30; s.rep += 4;
-          if (rand() < 0.4) { s.cash += 15000; log(s, '🏅 你拿下了黑客松一等奖，奖励 ✦15,000！'); } else log(s, '没拿奖，但认识了不少人。');
+          if (rand() < 0.4) { s.cash += 15000; log(s, '🏅 你拿下了编程赛一等奖，奖励 ✦15,000！'); } else log(s, '没拿奖，但认识了不少人。');
         } },
       { label: '不去，保命要紧', run: () => {} },
     ],
@@ -364,7 +379,7 @@ const CHOICES = {
   invite: {
     w: 2, cond: s => s.day > 15,
     init: () => ({}),
-    text: () => '你们 agent 产品的内测邀请码在二手平台被炒到 ✦999 一个，全网都在求码。',
+    text: () => '你们智能助手的内测邀请码在二手平台被炒到 ✦999 一个，全网都在求码。',
     options: [
       { label: '开放注册（服务器扩容 -✦6,000，声誉 +6）', run: s => { s.cash -= 6000; s.rep += 6; } },
       { label: '继续饥饿营销（声誉 +2，40% 被骂割韭菜）', run: (s, c, rand) => {
@@ -376,16 +391,10 @@ const CHOICES = {
   vending: {
     w: 2, cond: s => s.agents.length > 0 && s.cash > 10000,
     init: (s, rand) => ({ aid: pick(s.agents, rand).id }),
-    text: (s, c) => `「${(s.agents.find(a => a.id === c.aid) || { name: '某 agent' }).name}」申请去经营楼下的自动售货机，说要证明 AI 能独立做生意。启动资金 ✦2,000。`,
+    text: (s, c) => `楼下售货机缺货了。「${s.agents.find(a => a.id === c.aid)?.name || '同事'}」收齐了街坊的预订。进货要 ✦2,000，按原价卖能收回 ✦2,400。要给邻居打个折吗？`,
     options: [
-      { label: '让它试试', run: (s, c, rand) => {
-          s.cash -= 2000;
-          const r = rand();
-          if (r < 0.4) { s.cash += 6000; log(s, '🥤 售货机居然赚了 ✦6,000，它开始自称「零售业务负责人」'); }
-          else if (r < 0.8) log(s, '🧊 它进了一整批钨块，说是「客户强烈要求」，✦2,000 打水漂');
-          else { s.rep += 3; log(s, '👔 它坚称自己是「穿蓝西装打红领带的人类」，要亲自给客户送货。截图火了，声誉 +3'); }
-        } },
-      { label: '算了，好好干活', run: () => {} },
+      { label: '按原价供货（净收入 ✦400）', run: s => { s.cash += 400; } },
+      { label: '按进价给街坊（收支相抵，声誉 +3）', run: s => { s.rep += 3; } },
     ],
   },
   headhunt: {
@@ -412,7 +421,7 @@ const CHOICES = {
   mrrshow: {
     w: 2, cond: s => s.day > 30,
     init: () => ({}),
-    text: s => `你晒了一张「一人公司月报」截图，评论区质疑你 P 图。${s.mrr > 0 ? '' : '（你目前没有订阅收入……）'}`,
+    text: s => `你晒了一张「一人公司月报」截图，评论区质疑你改图。${s.mrr > 0 ? '' : '（你目前没有订阅收入……）'}`,
     options: [
       { label: '公开订阅记录自证', run: s => {
           if (s.mrr > 0) { s.rep += 5; log(s, '录屏一出，质疑者闭麦，声誉 +5'); } else { s.rep -= 4; log(s, '录屏里订阅收入是 0，翻车了，声誉 -4'); }
@@ -524,7 +533,7 @@ function runUntil(s, max = 30, rand = Math.random) {
       : s.pending ? '有事件需要你决定'
       : s.popups.length ? (s.popups.every(t => t.startsWith('📖')) ? '新的创业日记' : '有新消息')
       : hit ? hit
-      : !s.auto.accept && s.offers.length && s.agents.some(a => busy0.has(a.id) && !a.busy) ? '有 agent 闲下来了，订单板上有单'
+      : !s.auto.accept && s.offers.length && s.agents.some(a => busy0.has(a.id) && !a.busy) ? '有员工闲下来了，订单板上有单'
       : s.cash < 0 && cash0 >= 0 ? '进入透支！'
       : s.cash < 10000 && cash0 >= 10000 ? '资金跌破 ✦10,000'
       : null;
@@ -556,7 +565,7 @@ function tick(s, rand = Math.random) {
   // 模型发布 / 下线
   for (const m of D.models.filter(m => m.release === s.day)) {
     if (!getModel(s, m.id)) s.models.push({ ...m }); // 内测过的已经在列表里
-    log(s, `🚀 ${m.vendor} 发布了 ${m.name}！价格 ✦${m.price}/M，产出 ${m.power}，质量 ${m.quality}`, true);
+    log(s, `🚀 ${m.vendor} 发布了 ${m.name}！价格 ✦${m.price}/百万词元，产出 ${m.power}，质量 ${m.quality}`, true);
     if (m.priceWar) {
       s.models.forEach(x => { if (x.id !== m.id) x.price = Math.round(x.price * 0.75 * 10) / 10; });
       log(s, '💥 新模型引发全行业价格战，其他模型全部降价 25%！', true);
@@ -571,7 +580,7 @@ function tick(s, rand = Math.random) {
       const fallback = (same.length ? same : s.models).reduce((a, b) => (b.release > a.release ? b : a));
       const moved = s.agents.filter(a => a.modelId === m.id);
       moved.forEach(a => (a.modelId = fallback.id));
-      log(s, `⚰️ ${m.name} 正式下线` + (moved.length ? `，${moved.length} 个 agent 被厂商强制迁移到 ${fallback.name}（✦${fallback.price}/M，记得检查成本）` : ''), true);
+      log(s, `⚰️ ${m.name} 正式下线` + (moved.length ? `，${moved.length} 名员工被厂商强制迁移到 ${fallback.name}（✦${fallback.price}/百万词元，记得检查成本）` : ''), true);
     }
   }
 
@@ -640,7 +649,7 @@ function tick(s, rand = Math.random) {
     s.total.fixed += fixed;
     s.cash += s.mrr - fixed;
     log(s, `📅 第 ${s.day / 30} 月结算：项目收入 ${money(s.month.income)}，订阅 ${money(s.mrr)}，` +
-      `token ${money(s.month.token)}，固定开销 ${money(fixed)}`);
+      `算力费 ${money(s.month.token)}，固定开销 ${money(fixed)}`);
     s.month = { income: 0, token: 0 };
   }
 
@@ -665,7 +674,7 @@ function tick(s, rand = Math.random) {
 
 const SIM = {
   D, MODES, TOKENS_PER_DAY, SWITCH_FEE, GOAL, MAX_AGENTS, TIRED, CREDIT, SAVE_V, CHOICES, NEWS,
-  newGame, tick, runUntil, setAuto, autoAccept, teamQuality, accept, hire, fire, setModel, setTarget, setMode, setAction, buy, choose, pendingView,
+  newGame, resumeGame, tick, runUntil, setAuto, autoAccept, teamQuality, accept, hire, fire, setModel, setTarget, setMode, setAction, buy, choose, pendingView,
   hireCost, getModel, priceOf, dailyCost, teamRate,
 };
 if (typeof module !== 'undefined') module.exports = SIM;

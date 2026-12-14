@@ -53,6 +53,29 @@ test('透支额度内不破产（付利息），超过额度破产', () => {
   expect(s.over).toBe('lose');
 });
 
+test('售货机按明示选项结算，余额和声誉不会重复累加', () => {
+  for (const [i, cash, rep] of [[0, 30400, 10], [1, 30000, 13]]) {
+    const s = S.newGame('code');
+    s.pending = { id: 'vending', ctx: { aid: s.agents[0].id } };
+    expect(S.pendingView(s).options[i]).toContain(i ? '声誉 +3' : '净收入 ✦400');
+    expect(S.choose(s, i, () => { throw Error('售货机不应抽取随机结果'); })).toBe(true);
+    expect(S.choose(s, i)).toBe(false);
+    expect([s.cash, s.rep]).toEqual([cash, rep]);
+  }
+});
+
+test('旧档沿用员工个性、模型折扣与同厂升级路线', () => {
+  const s = S.newGame('code');
+  Object.assign(s.agents[0], { name: 'Echo', level: 3 });
+  Object.assign(S.getModel(s, 'cs35'), { name: '旧款', vendor: '旧厂', price: 12, discountUntil: 30 });
+  const loaded = S.resumeGame(JSON.parse(JSON.stringify(s)));
+  expect(loaded.agents[0].level).toBe(3);
+  expect(S.D.personalities[loaded.agents[0].name][0]).toBe('倾听者');
+  expect(S.priceOf(loaded, S.getModel(loaded, 'cs35'))).toBe(6);
+  while (loaded.day < 105) { loaded.cash = 1e5; S.tick(loaded, () => 0.99); }
+  expect(loaded.agents[0].modelId).toBe('co4');
+});
+
 test('新模型发布后可切换，且下一天成本随之变化', () => {
   const s = S.newGame('code');
   s.offers = [];
@@ -134,7 +157,7 @@ test('手动指派生效；项目消失后回到自动分配', () => {
   expect(s.agents[0].target).toBe(null);
 });
 
-test('升级 Prompt Caching 降低 token 成本', () => {
+test('升级提示词缓存 降低 token 成本', () => {
   const s = S.newGame('code');
   const before = S.dailyCost(s, s.agents[0]);
   s.cash = 1e5;
@@ -204,7 +227,7 @@ test('#还我旧模型：复活的模型 30 天后再次下线', () => {
   s.offers = [];
   while (s.day < 80) { s.cash = 1e5; S.tick(s, () => 0.99); }
   const revive = S.NEWS.find(e => e.id === 'revive');
-  expect(revive.run(s, () => 0)).toContain('GePeTo-4o mini');
+  expect(revive.run(s, () => 0)).toContain('萤灯一号');
   expect(S.getModel(s, 'gpt4m').retire).toBe(110);
   while (s.day < 110) { s.cash = 1e5; S.tick(s, () => 0.99); }
   expect(S.getModel(s, 'gpt4m')).toBeUndefined();

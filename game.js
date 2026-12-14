@@ -353,7 +353,7 @@ document.addEventListener('click', e => {
     case 'start':
       if (document.querySelector('[data-act=load]') && !confirm('新开公司会覆盖上局存档，确定开始吗？')) return;
       enterGame(SIM.newGame(b.dataset.id)); return;
-    case 'load': enterGame(savedGame); return;
+    case 'load': enterGame(SIM.resumeGame(savedGame)); return;
     case 'souvenir': showCard(); return;
     case 'home': save(); showStart(); return;
     case 'restart': $('modal').close(); showStart(); return;

@@ -106,10 +106,10 @@ for (const host of ['wx', 'tt']) {
 test('抖音仅从首页侧边栏返回可领奖，普通唤起清除来源，不重复领奖', () => {
   expect(device('wx').has('星标工牌')).toBe(false);
   const off = device('tt', null, false);
-  off.tap('AI 编程外包');
+  off.tap('编程外包');
   expect(off.has('星标工牌')).toBe(false);
   const p = device('tt');
-  p.tap('AI 编程外包');
+  p.tap('编程外包');
   p.tap('星标工牌');
   p.tap('去首页侧边栏');
   expect(p.calls).toEqual(['sidebar']);
@@ -149,7 +149,7 @@ test('存储拒绝写入时可在本次启动中续玩，恢复后继续保存',
   p.api.setStorageSync = () => {
     throw Error('storage full');
   };
-  p.tap('AI 内容工作室');
+  p.tap('内容工作室');
   p.tap('接单');
   expect(p.has('存档未写入')).toBe(true);
   p.tap('返回标题');
@@ -163,10 +163,10 @@ test('存储拒绝写入时可在本次启动中续玩，恢复后继续保存',
 test('不兼容存档需要确认后才能覆盖', () => {
   const original = { v: 0, day: 140 };
   const p = device('wx', original);
-  p.tap('AI 编程外包');
+  p.tap('编程外包');
   p.tap('返回');
   expect(p.state()).toEqual(original);
-  p.tap('AI 内容工作室');
+  p.tap('内容工作室');
   p.tap('确定新开一局');
   expect(p.state().dir).toBe('content');
 });

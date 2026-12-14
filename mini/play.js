@@ -163,7 +163,7 @@ module.exports = function play(api, S, sidebar) {
     text('一人公司物语', 180, ty + 3, 36, '#652e50', 'center', 334, true);
     text('一人公司物语', 180, ty, 36, light, 'center', 334, true);
     y += height + 8;
-    text('带着 AI 员工，攒下 100 万星币', 180, y + 13, 15, gold, 'center', 336, true);
+    text('带着智能员工，攒下 100 万星币', 180, y + 13, 15, gold, 'center', 336, true);
     y += 32;
     if (saved) {
       button(`继续上局    第 ${saved.day} 天    ${coins(saved.cash)}`, 10, y, 340, 44, () => enter(saved), true);
@@ -368,7 +368,7 @@ module.exports = function play(api, S, sidebar) {
     for (const a of s.agents) {
       box(10, y, 340, 85, panel);
       sprite(roleIndex(a), 15, y + 8, 64);
-      text(`${a.name} · ${D.roles[a.role].name} Lv${a.level}`, 88, y + 18, 15, light, 'left', 236, true);
+      text(`${a.name} · ${D.roles[a.role].name} · ${a.level} 级`, 88, y + 18, 15, light, 'left', 236, true);
       text(S.getModel(s, a.modelId).name + '  ' + coins(S.dailyCost(s, a)) + '/天', 88, y + 41, 12, mint, 'left', 242);
       const p = s.projects.find(p => p.id === (a.target || a.busy));
       text(p ? '跟进 ' + p.name : s.projects.length ? '等待分配' : '空闲', 88, y + 65, 13, dim, 'left', 214);
@@ -653,7 +653,7 @@ module.exports = function play(api, S, sidebar) {
         Array.isArray(state.popups) &&
         D.directions.some(d => d.id === state.dir)
       )
-        saved = state;
+        saved = S.resumeGame(state);
       else warning = '存档异常，开新局会覆盖旧档';
     }
   } catch {
