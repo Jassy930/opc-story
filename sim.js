@@ -69,7 +69,8 @@ function newGame(dirId, rand = Math.random) {
 
 function makeAgent(s, role, modelId, rand) {
   const used = new Set(s.agents.map(a => a.name));
-  const name = D.agentNames.find(n => !used.has(n) && rand() < 0.5) || D.agentNames.find(n => !used.has(n)) || `Agent${s.nextId}`;
+  const names = Object.keys(D.personalities).filter(n => !used.has(n));
+  const name = names.find(() => rand() < 0.5) || names[0];
   const a = { id: s.nextId++, name, role, modelId, level: 1, xp: 0, busy: null, target: null };
   s.agents.push(a);
   return a;
@@ -616,6 +617,7 @@ function tick(s, rand = Math.random) {
       s.total.income += pay;
       s.report.income += pay;
       s.delivered++;
+      if (p.sample && q >= p.minQ) s.report.samplePassed = true;
       s.rep = clamp(s.rep + (q >= p.minQ ? 2 : -4), 0, 100);
       if (p.type === 'service') s.mrr += Math.round(p.reward * 0.04);
       log(s, `✅ 交付「${p.name}」质量 ${Math.round(q * 100)}%（要求 ${Math.round(p.minQ * 100)}%），收入 ${yuan(pay)}`);

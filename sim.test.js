@@ -228,3 +228,25 @@ test('创业日记：里程碑只触发一次，日常碎片不打断半自动�
   expect(flavors).toBeGreaterThan(0);
   expect(r.days).toBe(10);
 });
+
+test('试单达标后收到街坊来信，搬家时回访一次，普通订单不会触发', () => {
+  for (const dir of S.D.directions) {
+    for (const scenario of ['通过', '低质量', '普通订单']) {
+      const s = S.newGame(dir.id, seeded(5));
+      const offer = s.offers[0];
+      if (scenario === '普通订单') delete offer.sample;
+      if (scenario === '低质量') S.setModel(s, s.agents[0].id, 'ds2');
+      S.accept(s, offer.id);
+      S.runUntil(s, 10, () => 0.99);
+      expect(s.delivered).toBe(1);
+      expect(s.log.some(l => l.text.includes(dir.letter))).toBe(scenario === '通过');
+      const saved = JSON.parse(JSON.stringify(s));
+      saved.cash = 100000;
+      S.tick(saved, () => 0.99);
+      expect(saved.popups.some(t => t.includes(dir.reunion))).toBe(scenario === '通过');
+      saved.cash = 0;
+      S.tick(saved, () => 0.99);
+      expect(saved.milestones.filter(m => m.id === 'cash100k')).toHaveLength(1);
+    }
+  }
+});

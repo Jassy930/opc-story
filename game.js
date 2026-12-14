@@ -195,6 +195,11 @@ function drawScene() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
+function voice(a) {
+  const [trait, idle, busy] = SIM.D.personalities[a.name];
+  return `${trait} · 「${G.projects.length ? busy : idle}」`;
+}
+
 // ---------- 面板 ----------
 function showPage(name) {
   for (const panel of $('pages').children) panel.hidden = panel.id !== name;
@@ -270,6 +275,7 @@ function renderPanel() {
       return `<div class="agent" id="agent-${a.id}">
         <div class="line"><b>${a.name} · ${SIM.D.roles[a.role].name} Lv${a.level}</b>
           <button data-act="fire" data-id="${a.id}" aria-label="下线 ${a.name}">下线</button></div>
+        <div class="good">${voice(a)}</div>
         <div class="dim">${a.level < 5 ? `经验 ${a.xp}/${a.level * 10} · ` : ''}开工 ${money(SIM.dailyCost(G,a))}/天</div>
         <div>${p ? '正在跟进「'+p.name+'」' : G.projects.length ? '等待自动分配' : '空闲中，不消耗算力'}</div>
         <select data-agent="${a.id}" aria-label="${a.name} 的模型">${G.models.map(m =>
@@ -360,6 +366,7 @@ function enterGame(state) {
 
 function showPopups() {
   if (!G.popups.length) return;
+  const letter = G.report?.samplePassed && !G.over && SIM.D.directions.find(d => d.id === G.dir).letter;
   const texts = G.popups.splice(0);
   const title = { win: '🏆 胜利', lose: '💸 破产', sold: '🤝 收购结局', hired: '💼 打工人结局' }[G.over]
     || (texts.every(t => t.startsWith('📖')) ? `📖 创业日记 · 第 ${G.day} 天` : '📢 新消息');
@@ -369,6 +376,7 @@ function showPopups() {
       <div class="line">首次交付到账 <b>+${money(G.report.income)}</b></div>
       <div class="line">开业以来的算力费 <b>−${money(G.total.token)}</b></div>
       <div class="line">扣除算力费后 <b>${money(G.total.income-G.total.token)}</b></div></div>` : '') +
+    (letter ? `<p><b class="good">街坊来信</b>　${letter}</p>` : '') +
     texts.map(t => `<p>${t}</p>`).join('') +
     (G.over
       ? `<p class="dim">共经营 ${G.day} 天，声誉 ${G.rep}，团队 ${G.agents.length} 个 agent。<br>` +

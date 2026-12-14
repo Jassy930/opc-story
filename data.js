@@ -3,12 +3,18 @@ const DATA = {
   directions: [
     { id: 'code', name: 'AI 编程外包', desc: '替企业写软件，工期长，报酬高。',
       sample: '给街角咖啡店做点单页', cash: 30000, role: 'coder', mix: { code: 0.7, content: 0.15, service: 0.15 },
+      letter: '咖啡店老板发来一张小票。第一笔线上订单，少冰拿铁，备注写着「楼上那位程序员的，我请」。',
+      reunion: '搬家那天，街角咖啡店送来一杯少冰拿铁。杯套上印着你写的点单页，右下角多了个小小的「第 2 家店」。',
       intro: '你在大厂写了八年 CRUD，见过太多「这个需求很简单」。某天你发现，agent 写的代码已经比你一半的同事好了。你交了辞职信。' },
     { id: 'content', name: 'AI 内容工作室', desc: '写文案、接剧本，小单多，周转快。',
       sample: '给旧书店写开业文案', cash: 25000, role: 'writer', lead: 1.6, mix: { code: 0.15, content: 0.7, service: 0.15 },
+      letter: '旧书店发来一张照片。你写的「来给旧故事找个新家」贴在门口，旁边有个小朋友抱着一摞漫画。',
+      reunion: '新办公室收到一箱旧书。扉页上，书店老板接着你当年写的开业文案，添了一行「新家找到了」。',
       intro: '你做了五年新媒体编辑，一天写三篇十万加标题。后来老板说「以后 AI 写，你来审」，你想了想：那我为什么不自己干？' },
     { id: 'service', name: 'AI 客服 SaaS', desc: '帮店铺搭客服，按月收订阅费。',
       sample: '替花店设置自动回复', cash: 28000, role: 'support', mix: { code: 0.15, content: 0.15, service: 0.7 },
+      letter: '花店老板说，昨晚自动回复接到了凌晨三点的订单。她终于睡了个整觉，早上还赶得及包好那束求婚的花。',
+      reunion: '搬进新办公室，窗台上已经摆好一束花。卡片上写着「还记得凌晨三点的客人吗？今天我去给他们布置婚礼。」',
       intro: '你在客服中心带过三十人的团队，最清楚凌晨三点的工单有多磨人。现在 agent 不睡觉、不委屈、不离职。你想让每家小店都用得起它。' },
   ],
 
@@ -126,6 +132,8 @@ const DATA = {
   milestones: [
     { id: 'firstPay', title: '第一笔收入', popup: true, cond: s => s.delivered >= 1,
       text: '第一笔收入到账了。你盯着银行 App 的通知看了好一会儿，截图发给了妈妈。她回了一个大拇指，又补了一句：「是正经钱吧？」' },
+    { id: 'firstClient', title: '街坊来信', cond: s => s.report?.samplePassed,
+      text: s => DATA.directions.find(d => d.id === s.dir).letter },
     { id: 'firstFail', title: '第一次逾期', cond: s => s.failed >= 1,
       text: '第一次逾期。客户的消息很客气，但「合作取消」四个字很重。你在笔记里写：接单前，先把排期算清楚。' },
     { id: 'secondAgent', title: '第二个 agent', cond: s => s.agents.length >= 2,
@@ -139,7 +147,8 @@ const DATA = {
     { id: 'rep50', title: '被陌生人推荐', cond: s => s.rep >= 50,
       text: '有陌生人在网上推荐你：「找他们，靠谱。」这是你听过最好的评价。' },
     { id: 'cash100k', title: '账上 10 万', popup: true, cond: s => s.cash >= 100000,
-      text: '账上第一次超过 10 万。你没有庆祝，而是先算了算：照现在的 token 消耗，这些钱能撑多久。' },
+      text: s => '账上攒够了 10 万，搬进海湾工作室。' + (s.milestones.some(m => m.id === 'firstClient')
+        ? DATA.directions.find(d => d.id === s.dir).reunion : '你在新窗边数了三艘帆船，才想起还没把电脑接上电。') },
     { id: 'day100', title: '第 100 天', popup: true, cond: s => s.day >= 100,
       text: '第 100 天。你在即刻发了条「一人公司第 100 天，还活着」，收获 300 个赞，其中 3 个来自前同事。' },
     { id: 'lv5', title: '第一个 Lv5', cond: s => s.agents.some(a => a.level >= 5),
@@ -151,7 +160,7 @@ const DATA = {
     { id: 'teamFull', title: '工位坐满', popup: true, cond: s => s.agents.length >= 8,
       text: '八个工位全坐满了。你曾以为「一人公司」意味着孤独，现在办公室很热闹——虽然只有你需要喝咖啡。' },
     { id: 'cash500k', title: '走到一半', popup: true, cond: s => s.cash >= 500000,
-      text: '50 万，走到一半了。你想起最初的那个念头：证明一个人加一群 agent，也能做成一家真正的公司。好像……真的可以。' },
+      text: '50 万，走到一半了。搬进星夜总部的第一晚，大家挤在落地窗前找当初的小阁楼。最先认出那扇窗的，是一路跟来的猫。' },
     { id: 'allUpgrades', title: '升级买齐', cond: s => s.upgrades.length >= 8,
       text: '所有升级都买齐了。公司现在是一台精密的机器，而你是唯一的操作员。' },
     { id: 'rep100', title: '声誉满了', popup: true, cond: s => s.rep >= 100,
@@ -162,7 +171,23 @@ const DATA = {
       text: '一周年。你在每个 agent 的 system prompt 里加了一句「谢谢你」。它们不会懂，但你想说。' },
   ],
 
-  agentNames: ['小码', '阿文', 'Echo', 'Bolt', 'Nova', 'Pixel', 'Ada', 'Turing', 'Mochi', 'Kiwi', 'Zed', '豆包包', '小 K', 'Rex'],
+  // 用名字找台词，老存档里的人也保留自己的性格。
+  personalities: {
+    小码: ['细节控', '逗号也要对齐。', '再检查最后一遍。'],
+    阿文: ['浪漫派', '今天的云像一封信。', '这句得念出声才顺。'],
+    Echo: ['倾听者', '隔壁的猫打呼噜了。', '我再听一遍客户的原话。'],
+    Bolt: ['行动派', '等我，热个身！', '先跑一版给你看。'],
+    Nova: ['探险家', '想试试新模型。', '我发现了一条近路。'],
+    Pixel: ['美学派', '把窗外的颜色存下来了。', '还差一个像素。'],
+    Ada: ['推理迷', '来道数独吧。', '线索都连起来了。'],
+    Turing: ['哲学家', '我也会梦见放假吗？', '先定义一下「做好」。'],
+    Mochi: ['甜食党', '想给猫起名叫布丁。', '做完就吃大福！'],
+    Kiwi: ['园艺迷', '窗台又长新叶了。', '灵感发芽了。'],
+    Zed: ['夜猫子', '太阳落山再叫我。', '越到晚上越清醒。'],
+    豆包包: ['气氛组', '开工前要不要合个影？', '今天也能准时收工！'],
+    '小 K': ['收藏家', '我把第一张小票收好了。', '这个案例值得收藏。'],
+    Rex: ['务实派', '闲着也能省算力。', '先把最急的搞定。'],
+  },
 };
 
 if (typeof module !== 'undefined') module.exports = DATA;
