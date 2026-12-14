@@ -15,6 +15,21 @@ function autoplay(s, rand, days) {
   return s;
 }
 
+test('三种方向都能手动接试单，默认配置快进三天交付并盈利', () => {
+  for (const dir of S.D.directions) {
+    const s = S.newGame(dir.id, seeded(1)), first = s.offers[0];
+    expect(s.offers.length).toBe(3);
+    expect(first.type).toBe(dir.id);
+    expect(s.projects.length).toBe(0);
+    expect(Math.ceil(first.work / S.teamRate(s, first.type))).toBe(3);
+    S.accept(s, first.id);
+    expect(S.runUntil(s, 30, seeded(1)).days).toBe(3);
+    expect(s.delivered).toBe(1);
+    expect(s.cash).toBeGreaterThan(dir.cash);
+    expect(s.popups.length).toBe(1);
+  }
+});
+
 test('干活会烧 token 扣钱，空闲不扣', () => {
   const s = S.newGame('code', seeded(1));
   s.offers = [];
@@ -140,7 +155,6 @@ test('自动接单：只接质量够得上、做得完的单', () => {
 test('半自动推进：遇到抉择事件停下，且不超过上限', () => {
   const s = S.newGame('code');
   s.offers = [];
-  s.popups = []; // 开局使命弹窗已由 UI 展示
   let r = S.runUntil(s, 7, () => 0.99);
   expect(r.days).toBe(7);
   expect(s.day).toBe(7);
@@ -198,8 +212,7 @@ test('#还我旧模型：复活的模型 30 天后再次下线', () => {
 
 test('创业日记：里程碑只触发一次，日常碎片不打断半自动推进', () => {
   const s = S.newGame('code');
-  expect(s.popups.length).toBe(1); // 开局使命
-  s.popups = [];
+  expect(s.popups.length).toBe(0);
   s.offers = [];
   s.cash = 120000;
   S.tick(s, () => 0.99);

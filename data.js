@@ -1,14 +1,14 @@
 // 游戏静态数据：公司方向、模型时间线、名字池。纯数据，改数值平衡只动这里。
 const DATA = {
   directions: [
-    { id: 'code', name: 'AI 编程外包', desc: '接企业外包需求，agent 写代码。单子大、报酬高、工期长。',
-      cash: 30000, role: 'coder', mix: { code: 0.7, content: 0.15, service: 0.15 },
+    { id: 'code', name: 'AI 编程外包', desc: '替企业写软件，工期长，报酬高。',
+      sample: '给街角咖啡店做点单页', cash: 30000, role: 'coder', mix: { code: 0.7, content: 0.15, service: 0.15 },
       intro: '你在大厂写了八年 CRUD，见过太多「这个需求很简单」。某天你发现，agent 写的代码已经比你一半的同事好了。你交了辞职信。' },
-    { id: 'content', name: 'AI 内容工作室', desc: '文案、脚本、网文代写。单子小而多，周转快。',
-      cash: 25000, role: 'writer', lead: 1.6, mix: { code: 0.15, content: 0.7, service: 0.15 },
+    { id: 'content', name: 'AI 内容工作室', desc: '写文案、接剧本，小单多，周转快。',
+      sample: '给旧书店写开业文案', cash: 25000, role: 'writer', lead: 1.6, mix: { code: 0.15, content: 0.7, service: 0.15 },
       intro: '你做了五年新媒体编辑，一天写三篇十万加标题。后来老板说「以后 AI 写，你来审」，你想了想：那我为什么不自己干？' },
-    { id: 'service', name: 'AI 客服 SaaS', desc: '给商家部署客服 agent。每单交付后带来持续月费 (MRR)。',
-      cash: 28000, role: 'support', mix: { code: 0.15, content: 0.15, service: 0.7 },
+    { id: 'service', name: 'AI 客服 SaaS', desc: '帮店铺搭客服，按月收订阅费。',
+      sample: '替花店设置自动回复', cash: 28000, role: 'support', mix: { code: 0.15, content: 0.15, service: 0.7 },
       intro: '你在客服中心带过三十人的团队，最清楚凌晨三点的工单有多磨人。现在 agent 不睡觉、不委屈、不离职。你想让每家小店都用得起它。' },
   ],
 
@@ -21,7 +21,7 @@ const DATA = {
   types: {
     code: { name: '编程', min: 30, max: 120,
       names: ['电商小程序', '企业官网重构', '数据看板', 'CRM 系统', '爬虫脚本', 'App 后端 API', '自动化测试', 'ERP 对接'] },
-    content: { name: '内容', min: 10, max: 50, pay: 1.3, // 小单单价高
+    content: { name: '内容', min: 10, max: 50, pay: 1.4, // 小单单价高
       names: ['品牌营销文案', '短视频脚本 x30', '网文代写', '公众号代运营', '说明书翻译', '播客文字稿', '游戏剧情'] },
     service: { name: '客服', min: 20, max: 80,
       names: ['奶茶店智能客服', '电商售后机器人', '医院导诊助手', '银行 FAQ 机器人', '酒店预订助手', '驾校咨询机器人'] },

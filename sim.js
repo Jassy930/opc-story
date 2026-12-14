@@ -59,9 +59,11 @@ function newGame(dirId, rand = Math.random) {
     month: { income: 0, token: 0 }, over: null, hist: [dir.cash], report: null,
   };
   makeAgent(s, dir.role, 'cs35', rand);
-  for (let i = 0; i < 3; i++) s.offers.push(makeOffer(s, rand));
+  s.offers.push({ id: s.nextId++, type: dir.id, name: dir.sample, sample: true,
+    work: 9, minQ: 0.75, reward: 2400, days: 7, expires: 7 });
+  s.offers.push(makeOffer(s, rand), makeOffer(s, rand));
   log(s, `📖 ${dir.intro}`);
-  log(s, `📖「${dir.name}」成立了。你的使命：证明一个人加一群 agent，也能做成一家真正的公司。`, true);
+  log(s, `📖「${dir.name}」成立了。你的使命：证明一个人加一群 agent，也能做成一家真正的公司。`);
   return s;
 }
 
@@ -662,6 +664,6 @@ function tick(s, rand = Math.random) {
 const SIM = {
   D, MODES, TOKENS_PER_DAY, SWITCH_FEE, GOAL, MAX_AGENTS, TIRED, CREDIT, SAVE_V, CHOICES, NEWS,
   newGame, tick, runUntil, setAuto, autoAccept, teamQuality, accept, hire, fire, setModel, setTarget, setMode, setAction, buy, choose, pendingView,
-  hireCost, getModel, priceOf, dailyCost,
+  hireCost, getModel, priceOf, dailyCost, teamRate,
 };
 if (typeof module !== 'undefined') module.exports = SIM;
