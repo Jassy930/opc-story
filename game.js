@@ -1,198 +1,39 @@
 // 表现层：像素办公室、经营菜单与存档。
 // 注意：浏览器里三个脚本共享全局作用域，别在这里重复声明 sim.js 的顶层名字。
-const cv = document.getElementById('cv');
-const ctx = cv.getContext('2d');
-ctx.imageSmoothingEnabled = false;
 const $ = id => document.getElementById(id);
 const money = n => '¥' + Math.round(n).toLocaleString();
-const TYPE_COLOR = { code: '#5bc0eb', content: '#f78fb3', service: '#7bd389' };
-
-let G = null, lastRun = null, frame = 0, particles = [];
+const TYPE_COLOR = { code: '#8acfff', content: '#ffaccb', service: '#93edbc' };
 const SAVE_KEY = "opc-save";
+let G = null, lastRun = null;
 
-// ---------- 像素精灵：字符 → 颜色，'.' 透明 ----------
-const ROBOT = [
-  '....a....',
-  '....k....',
-  '.kkkkkkk.',
-  '.kbbbbbk.',
-  '.kbebebk.',
-  '.kbbbbbk.',
-  '.kbbmbbk.',
-  '.kkkkkkk.',
-  'kkbbbbbkk',
-  'kbbbbbbbk',
-  'kbbbbbbbk',
-];
-const BOSS = [
-  '..hhhhh..',
-  '.hhhhhhh.',
-  '.hsssssh.',
-  '.sksssks.',
-  '..ssmss..',
-  '...sss...',
-  '.ttttttt.',
-  'ttttttttt',
-  'ttttttttt',
+const offices = [
+  { name: '夕阳阁楼', goal: '10 万', art: 'office' },
+  { name: '海湾工作室', goal: '50 万', art: 'studio', milestone: 'cash100k' },
+  { name: '星夜总部', goal: '100 万', art: 'hq', milestone: 'cash500k' },
 ];
 
-function sprite(rows, x, y, pal, k = 2, pen = ctx) {
-  rows.forEach((r, j) => [...r].forEach((c, i) => {
-    if (c === '.') return;
-    pen.fillStyle = pal[c];
-    pen.fillRect(x + i * k, y + j * k, k, k);
-  }));
-}
-const font = (px, bold = '') => `${bold}${cv.clientWidth < 600 ? px * 1.6 : px}px "PingFang SC", sans-serif`;
-const rect = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
-
-const bossColors = { h:'#242240', s:'#ffcd99', k:'#29243e', m:'#c06353', t:'#f06658' };
-const robotColors = { k:'#23213f', b:'#7deac7', m:'#352e54', e:'#fff1bd', a:'#ff8661' };
-
-function skyline(pen, width, height, night) {
-  const bands = night ? ['#343263','#4f498f','#855fa3','#ba7fa5'] : ['#766ac4','#bc81c4','#ff9d8a','#ffce8a'];
-  const r = (x,y,w,h,c) => { pen.fillStyle = c; pen.fillRect(x,y,w,h); };
-  const unit = height / 40;
-  bands.forEach((c,i) => r(0, Math.floor(i*height/4), width, Math.ceil(height/4), c));
-  const x = Math.round(width * .78), y = Math.round(height * .57), a = Math.round(unit * 5);
-  for (let j = -a; j <= a; j++) {
-    const half = Math.round(Math.sqrt(a*a - j*j));
-    r(x-half,y+j,2*half,1,night ? '#fff2ce' : '#ffe79a');
-  }
-  for (let i = 0; i < 16; i++) {
-    const cx = (i*73+14)%width, cy = (i*11+7)%Math.round(height*.6);
-    r(cx,cy,1,1,'#fff3c7');
-    if (i%4 === 0) { r(cx-1,cy,3,1,'#fff3c7'); r(cx,cy-1,1,3,'#fff3c7'); }
-  }
-  for (let layer=0; layer<2; layer++) {
-    for (let i = 0; i < width+20; i+=16) {
-      const h = Math.round((4 + (i*5+layer*13)%12) * unit * (layer ? .72 : 1));
-      const color = layer ? '#3b3c71' : night ? '#565592' : '#9a6599';
-      r(i-6,height-h,16,h,color);
-      if (i%3 === 1) r(i,height-h-6,1,6,color);
-      for (let j=3; j<h; j+=5) for (let k=0;k<3;k++)
-        if ((i+j+k)%3) r(i-4+k*5,height-h+j,2,2,layer ? '#ffbd78' : '#e8979c');
-    }
-  }
+function officeLevel() {
+  return offices.findLastIndex(o => !o.milestone || G.milestones?.some(m => m.id === o.milestone));
 }
 
-function drawCover() {
-  const pen = $('sky').getContext('2d');
-  skyline(pen,320,142,false);
-  pen.fillStyle = '#1d2545'; pen.fillRect(0,133,320,9);
-  sprite(BOSS,142,85,bossColors,4,pen);
-  sprite(ROBOT,91,91,robotColors,3,pen);
-  sprite(ROBOT,202,91,{...robotColors,b:'#9ecfff'},3,pen);
-  pen.fillStyle = '#332444'; pen.fillRect(64,118,192,17);
-  pen.fillStyle = '#f8bd85'; pen.fillRect(64,118,192,4);
-  pen.fillStyle = '#ac615d'; pen.fillRect(69,122,182,6);
-  for (const x of [88,143,199]) {
-    pen.fillStyle='#191e3c'; pen.fillRect(x,107,33,14);
-    pen.fillStyle='#59628c'; pen.fillRect(x+2,109,29,10);
-    pen.fillStyle='#98fff1'; pen.fillRect(x+15,113,4,3);
-  }
-  for (const el of document.querySelectorAll('.direction canvas')) {
-    sprite(ROBOT,1,0,{...robotColors,b:TYPE_COLOR[el.parentElement.dataset.id]},2,el.getContext('2d'));
-  }
-}
+function renderOffice() {
+  const level = officeLevel(), office = offices[level];
+  $('room').dataset.art = office.art;
+  $('location').textContent = office.name;
+  $('destination').textContent = level === 2 ? '百万目标' : `${office.goal}解锁 · ${offices[level+1].name}`;
 
-// 8 个工位：2 行 × 4 列
-const SLOTS = [0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ x: 22 + (i % 4) * 56, y: 78 + Math.floor(i / 4) * 52 }));
-
-function drawDesk(x, y, agent) {
-  const busy = agent && G.projects.some(p => p.id === agent.busy);
-  rect(x-5,y+8,40,8,'#ae7161');
-  if (agent) {
-    rect(x+2,y-19,26,20,'#58416a');
-    rect(x+4,y-17,22,16,'#79577e');
-    sprite(ROBOT,x+6,y-27+(busy && frame%4<2 ? 1 : 0),{
-      ...robotColors,b:SIM.getModel(G,agent.modelId).color,a:busy && frame%6<3 ? '#ff6060' : '#fff29d',
-    });
-  } else {
-    rect(x+8,y-23,14,14,'#524062');
-    rect(x+9,y-22,12,12,'#776084');
-    rect(x+14,y-20,2,8,'#fff1c8'); rect(x+11,y-17,8,2,'#fff1c8');
+  function station(name, look, title, attrs) {
+    const working = TYPE_COLOR[look] && G.projects.length;
+    return `<button ${attrs} class="${look}${working ? ' working' : ''}" title="${title}" aria-label="${title}">
+      <i class="sprite"></i><span>${name}</span></button>`;
   }
-  rect(x-3,y-4,36,17,'#503753');
-  rect(x-2,y-3,34,6,'#ffc386'); rect(x-2,y+3,34,7,'#ab5d50');
-  rect(x,y+4,30,4,'#d67d5c');
-  rect(x-1,y+10,4,5,'#58364c'); rect(x+27,y+10,4,5,'#58364c');
-  if (agent) {
-    rect(x+6,y-10,18,11,'#272542'); rect(x+7,y-9,16,9,'#55557f');
-    rect(x+13,y-6,4,2,busy ? '#73ffe1' : '#cccde9');
-    rect(x+26,y-6,4,6,'#fff1ca'); rect(x+27,y-6,3,1,'#824957');
-    if (busy) rect(x+1,y+5,Math.round((frame%10)/10*28)+2,2,'#7bf6d1');
-  }
-}
-
-function drawScene() {
-  ctx.setTransform(3,0,0,3,0,0);
-  const night = G.day % 30 >= 25;
-  rect(0,0,320,54,'#565075');
-  for(let x=0;x<320;x+=16) rect(x,0,1,50,'#4d486e');
-  rect(0,48,320,6,'#272445');
-  rect(0,49,320,2,'#9b7080');
-  rect(9,4,109,40,'#292442');
-  ctx.save();
-  ctx.translate(12,7);
-  skyline(ctx,103,33,night);
-  ctx.restore();
-  for (const x of [36,62,88]) rect(x,6,3,35,'#343052');
-  rect(7,42,113,3,'#e8a672');
-  rect(129,6,89,37,'#2c2746'); rect(131,8,85,33,'#f2e8c9');
-  ctx.font='bold 7px sans-serif'; ctx.textAlign='left';ctx.fillStyle='#504061';
-  ctx.fillText('百万目标',137,18);
-  ctx.fillText((G.cash/SIM.GOAL*100).toFixed(1)+'%',185,18);
-  rect(137,23,73,6,'#c2ac97');
-  rect(137,23,Math.round(73*Math.max(0,Math.min(1,G.cash/SIM.GOAL))),6,'#318c7d');
-  rect(135,37,10,2,'#da7665');
-  rect(225,11,25,30,'#372a4b'); rect(227,13,21,26,'#ffcc75');
-  sprite(ROBOT,233,19,{...robotColors,b:TYPE_COLOR[G.dir]},1);
-  for (let i=0;i<G.upgrades.length;i++) {
-    const x=255+i%4*7, y=10+Math.floor(i/4)*13;
-    rect(x,y,5,8,'#ed7b68'); rect(x-1,y+4,7,5,'#efad48'); rect(x,y+3,5,7,'#ffdc6c');
-    rect(x+1,y+4,2,2,'#fff3b0');
-  }
-  for (let y=54;y<180;y+=9) {
-    rect(0,y,320,9,'#bb785e');
-    for (let x=-((y%2)*32);x<320;x+=64) {
-      rect(x,y,63,8,y%2 ? '#e5a473' : '#efb27e');
-      rect(x+9,y+4,18,1,'#d99168');
-      rect(x+43,y+2,10,1,'#ffca90');
-    }
-  }
-  const busyN = G.agents.filter(a => G.projects.some(p => p.id === a.busy)).length;
-  rect(287,11,26,57,'#2a263e');
-  for (let i=0;i<6;i++) {
-    rect(289,14+i*9,22,7,'#4b496a');
-    rect(292,16+i*9,3,3,(frame+i)%8<busyN ? '#79edc9' : '#282942');
-    rect(299,16+i*9,9,2,'#343656');
-  }
-  for (const x of [5,264]) {
-    rect(x+1,63,11,10,'#9b575a'); rect(x,63,13,3,'#fab568');
-    rect(x+4,47,6,16,'#295861'); rect(x-1,51,6,9,'#3b9872');
-    rect(x+7,46,7,12,'#73ce8e'); rect(x+3,41,5,13,'#53ae78');
-  }
-  SLOTS.forEach((p,i) => drawDesk(p.x,p.y,G.agents[i]));
-  const bx=262,by=132;
-  rect(bx-11,by-5,54,26,'#894e68'); rect(bx-9,by-3,50,22,'#cb6b70');
-  sprite(BOSS,bx+6,by-24,bossColors);
-  rect(bx-4,by-5,38,19,'#522e49'); rect(bx-3,by-4,36,7,'#ffce87');
-  rect(bx-2,by+3,34,8,'#b46851');
-  rect(bx,by-12,15,10,'#282342'); rect(bx+1,by-11,13,8,'#58547b');
-  rect(bx+6,by-8,4,2,'#ffd166'); rect(bx+24,by-8,5,6,'#f8f0cf');
-  ctx.textAlign = 'center';
-  // 粒子：金币（烧 token）/ 文字（交付、事件）
-  particles = particles.filter(p => p.life-- > 0);
-  for (const p of particles) {
-    p.y += p.vy;
-    if (p.text) {
-      ctx.font = font(7, 'bold ');
-      ctx.fillStyle = p.c;
-      ctx.fillText(p.text, p.x, p.y);
-    } else rect(Math.round(p.x), Math.round(p.y), 2, 2, p.c);
-  }
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const desks = G.agents.map((a,i) => station(a.name, SIM.D.roles[a.role].type, `管理 ${a.name} · ${voice(a)}`, `data-act="desk" data-id="${i}"`));
+  if (desks.length < SIM.MAX_AGENTS) desks.push(station('＋ 招募', 'empty', '招募新员工', `data-act="desk" data-id="${desks.length}"`));
+  desks.push(station('经营', 'boss', '安排今日行动', 'data-act="page" data-v="operate"'));
+  const server = station('升级', 'server', '查看公司升级', 'data-act="page" data-v="tech"');
+  const back = desks.length > 4 ? desks.splice(0, Math.floor(desks.length/2)) : [];
+  $('desks').className = back.length ? 'full' : 'loft';
+  $('desks').innerHTML = `<div class="back">${server}${back.join('')}</div><div class="front">${desks.join('')}</div>`;
 }
 
 function voice(a) {
@@ -240,12 +81,7 @@ function renderPanel() {
   else notice.textContent = G.agents.length < SIM.MAX_AGENTS ? '选一笔订单开工吧，空工位可以招人。' : '团队已满员，选一笔新订单开工吧。';
   const activeMode = SIM.MODES[G.mode];
   $('rate').textContent = `算力费 ×${activeMode.tok} · 产出 ×${activeMode.work} · 质量 ${activeMode.q > 0 ? '+' : ''}${activeMode.q*100}%`;
-  $('desks').innerHTML = SLOTS.map(({x,y},i) => {
-    const a = G.agents[i];
-    const label = a ? '管理 '+a.name : '招募新员工';
-    return `<button data-act="desk" data-id="${i}" aria-label="${label}" title="${label}"
-      style="left:${(x-11)/3.2}%;top:${(y-27)/1.8}%;width:16.25%;height:28.8%">${a ? '<span>'+a.name+'</span>' : '招募'}</button>`;
-  }).join('') + '<button data-act="page" data-v="operate" aria-label="安排今日行动" style="left:78%;top:57%;width:18%;height:30%"><span>经营</span></button>';
+  renderOffice();
 
   $('mode').innerHTML = Object.entries(SIM.MODES).map(([k, m]) =>
     `<button data-act="mode" data-v="${k}" class="${G.mode === k ? 'on' : ''}" title="token ×${m.tok} / 产出 ×${m.work}">${m.name}</button>`).join(' ');
@@ -273,7 +109,7 @@ function renderPanel() {
     </div>` + G.agents.map(a => {
       const p = G.projects.find(p => p.id === a.target) || G.projects.find(p => p.id === a.busy);
       return `<div class="agent" id="agent-${a.id}">
-        <div class="line"><b>${a.name} · ${SIM.D.roles[a.role].name} Lv${a.level}</b>
+        <div class="line"><b><i class="sprite ${SIM.D.roles[a.role].type}"></i>${a.name} · ${SIM.D.roles[a.role].name} Lv${a.level}</b>
           <button data-act="fire" data-id="${a.id}" aria-label="下线 ${a.name}">下线</button></div>
         <div class="good">${voice(a)}</div>
         <div class="dim">${a.level < 5 ? `经验 ${a.xp}/${a.level * 10} · ` : ''}开工 ${money(SIM.dailyCost(G,a))}/天</div>
@@ -299,7 +135,7 @@ function renderPanel() {
   $('offers').innerHTML = `<h3>订单板 · ${G.offers.length}</h3>` + (G.offers.length ? G.offers.map(o => {
     const days = G.agents.length ? Math.ceil(o.work / SIM.teamRate(G,o.type)) : 0;
     const estimate = G.agents.length ? `约 ${days} 天 · 算力费约 ${money(days*daily)}` : '先招募一名员工';
-    return `<div class="job${o.sample ? ' sample' : ''}">
+    return `<div class="job${o.sample ? ' sample' : ''}" style="--type:${TYPE_COLOR[o.type]}">
       <div class="line"><b><span class="tag" style="color:${o.sample ? 'var(--mint)' : TYPE_COLOR[o.type]}">${o.sample ? '试单' : SIM.D.types[o.type].name}</span>${o.name}</b>
         <strong class="gold">${money(o.reward)}</strong></div>
       <div class="line"><div class="grow">
@@ -341,23 +177,20 @@ function showStart() {
       `<button class="primary" data-act="load">▶ 继续上局　 第 ${saved.day} 天 · ${money(saved.cash)}</button>` : '') +
     '<h3>选个方向，开始创业</h3>' + SIM.D.directions.map(d =>
       `<button class="direction" style="--accent:${TYPE_COLOR[d.id]}" data-act="start" data-id="${d.id}">
-        <canvas width="20" height="22" aria-hidden="true"></canvas>
+        <i class="sprite ${d.id}" aria-hidden="true"></i>
         <span><small>${money(d.cash)}</small><strong>${d.name}</strong><span class="dim">${d.desc}</span></span>
       </button>`).join('');
-  drawCover();
   window.scrollTo(0,0);
 }
 
 function enterGame(state) {
   G = state;
   lastRun = null;
-  particles = [];
   $('agents').replaceChildren();
   $('start').hidden = true;
   $('app').hidden = false;
   showPage('orders');
   renderPanel();
-  drawScene();
   window.scrollTo(0,0);
   showPopups();
   showPending();
@@ -399,24 +232,17 @@ const save = () => G.over ? localStorage.removeItem(SAVE_KEY) : localStorage.set
 // ---------- 推进（玩家点击才会走）：fast = 一直推进到有事发生 ----------
 function nextDay(fast = false) {
   if (!G || G.over || G.pending || $('modal').open || (fast && $('fast').disabled)) return;
-  const last = G.log[0];
   lastRun = fast ? SIM.runUntil(G, 30) : null;
   if (!fast) SIM.tick(G);
-  // 金币从干活的 agent 头上冒出来 = 今天烧掉的 token
-  G.agents.forEach((a, i) => {
-    if (!a.busy) return;
-    for (let k = 0; k < 5; k++) particles.push({ x: SLOTS[i].x + 10 + Math.random() * 12, y: SLOTS[i].y - 26 - k * 3, vy: -0.4, life: 16 + k * 3, c: '#ffd166' });
-  });
-  let n = 0; // 同一天多条提示往上错开，避免叠字
-  for (const l of G.log) {
-    if (l === last) break;
-    if (n > 4) break;
-    const y = 110 - 9 * n++;
-    if (l.text.startsWith('✅')) particles.push({ x: 277, y, vy: -0.5, life: 30, c: '#7bd389', text: '交付！+¥' });
-    if (l.text.startsWith('❌')) particles.push({ x: 277, y, vy: -0.5, life: 30, c: '#ff6b6b', text: '逾期…' });
-    if (l.text.startsWith('📰')) particles.push({ x: 277, y, vy: -0.4, life: 30, c: '#ffd166', text: '突发！' });
-  }
   renderPanel();
+  if (G.report.income || G.report.lines.some(t => /^(❌|📰)/.test(t))) {
+    const toast = document.createElement('b');
+    toast.className = 'toast';
+    toast.textContent = G.report.income ? `交付 +${money(G.report.income)}` :
+      G.report.lines.some(t => t.startsWith('❌')) ? '逾期' : '突发事件';
+    toast.onanimationend = () => toast.remove();
+    $('desks').append(toast);
+  }
   showPopups();
   showPending();
   save();
@@ -480,8 +306,5 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
   nextDay(e.code === 'KeyF');
 });
-
-// 只负责动画（机器人晃动、指示灯、粒子），不推进游戏时间
-setInterval(() => { if (G) { frame++; drawScene(); } }, 100);
 
 showStart();

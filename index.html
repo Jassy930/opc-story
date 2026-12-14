@@ -6,11 +6,11 @@
 <title>一人公司物语</title>
 <style>
   * { box-sizing: border-box; }
-  :root { --ink:#101329; --panel:#232b4b; --edge:#414c75; --text:#fff5dc; --dim:#b4c2df; --gold:#ffd36b; --mint:#80edc7; color-scheme:dark; }
-  body { margin:0; min-height:100svh; color:var(--text); background:radial-gradient(ellipse at top,#30385f,transparent 78%),#11152c; font:14px/1.55 "PingFang SC","Microsoft YaHei",sans-serif; -webkit-text-size-adjust:100%; }
+  :root { --ink:#130f28; --panel:#262345; --edge:#504c76; --text:#fff7e6; --dim:#c3c2df; --gold:#ffd372; --mint:#88f2d3; color-scheme:dark; }
+  body { margin:0; min-height:100svh; color:var(--text); background:radial-gradient(ellipse at top,#65427166,transparent 75%),linear-gradient(#292340,#18152e 70%) fixed; font:14px/1.55 "PingFang SC","Microsoft YaHei",sans-serif; -webkit-text-size-adjust:100%; }
   [hidden] { display:none !important; }
   h1,h2,h3,p { margin:0; }
-  button, select { touch-action:manipulation; cursor:pointer; font:inherit; color:inherit; border:2px solid var(--ink); border-radius:6px; background:#374568; box-shadow:inset 0 2px #ffffff14,0 2px var(--ink); min-height:40px; padding:6px 12px; }
+  button, select { touch-action:manipulation; cursor:pointer; font:inherit; color:inherit; border:2px solid var(--ink); border-radius:6px; background:#494568; box-shadow:inset 0 2px #ffffff14,0 2px var(--ink); min-height:40px; padding:6px 12px; }
   button { font-weight:650; }
   button:active:not(:disabled) { transform:translateY(2px); box-shadow:none; }
   button:disabled { opacity:.52; cursor:default; }
@@ -21,16 +21,20 @@
   .good { color:var(--mint); }
   .gold,h3 { color:var(--gold); }
   .box,dialog { background:var(--panel); border:3px solid var(--ink); box-shadow:inset 0 0 0 2px var(--edge),0 4px var(--ink); border-radius:10px; }
-  canvas { display:block; width:100%; height:auto; image-rendering:pixelated; }
-  #start { width:min(100%,560px); min-height:100svh; display:grid; align-content:center; margin:auto; padding:24px 14px; }
-  .cover { background:#202947; overflow:hidden; }
+  #sky,canvas { display:block; width:100%; height:auto; }
+  body::before { content:""; position:fixed; inset:0; z-index:-1; background:radial-gradient(#ffdf9555 1px,transparent 1.5px) 0 0/117px 107px,radial-gradient(#b7abef40 1px,transparent 2px) 0 0/77px 73px; }
+  #start .box { border-radius:16px; box-shadow:inset 0 0 0 2px #645981,0 6px #0f0b20,0 20px 66px #10082366; }
+  .hero::after { content:""; position:absolute; inset:auto 0 0; height:20%; background:linear-gradient(transparent,#262345); }
+  .direction .sprite { width:125%; margin-left:-12%; filter:drop-shadow(0 2px 1px #130f28); }
+  #start { width:min(100%,660px); min-height:100svh; display:grid; align-content:center; margin:auto; padding:24px 14px; }
+  .cover { background:#262345; overflow:hidden; }
   .hero { position:relative; text-align:center; }
-  .hero h1 { position:absolute; left:0; right:0; top:14%; font-size:clamp(34px,10vw,54px); font-weight:1000; letter-spacing:.05em; -webkit-text-stroke:1px currentColor; text-shadow:0 4px #8e4559,0 7px #232247,3px 5px #232247,-3px 5px #232247; }
+  .hero h1 { position:absolute; left:0; right:0; top:13%; font-size:clamp(34px,10vw,64px); font-weight:1000; letter-spacing:.05em; -webkit-text-stroke:1px currentColor; text-shadow:0 .065em #99475b,0 .115em #422546,.04em .075em #422546,-.04em .075em #422546,0 0 9px #842e5b; }
   #directions { padding:16px 20px 22px; }
   #directions p { margin:0 0 16px; text-align:center; font-weight:600; }
   #directions h3 { font-size:14px; display:flex; align-items:center; gap:10px; }
   #directions h3::after { content:""; flex:1; height:2px; background:var(--edge); }
-  .direction { display:grid; grid-template-columns:46px 1fr auto; align-items:center; gap:12px; width:100%; margin-top:11px; text-align:left; background:#313e61; padding:12px; min-height:81px; }
+  .direction { display:grid; grid-template-columns:56px 1fr auto; align-items:center; gap:12px; width:100%; margin-top:11px; text-align:left; background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 15%,#2a274a),#343054); border-color:#19142b; border-radius:10px; padding:10px 14px; min-height:81px; }
   .direction::after { content:"▶"; font-size:12px; color:var(--accent); }
   .direction strong { color:var(--accent); font-size:17px; }
   .direction small { float:right; font:600 13px/26px monospace; }
@@ -44,35 +48,75 @@
   header { padding:0 3px; }
   header b { font-size:17px; }
   header button { padding:3px 9px; min-height:34px; font-size:13px; }
-  #stats { display:grid; grid-template-columns:1.6fr repeat(3,1fr); padding:9px 5px; text-align:center; }
+  #stats { display:grid; grid-template-columns:1.55fr .9fr .9fr 1.25fr; padding:9px 5px; text-align:center; }
   #stats span { font-size:12px; color:var(--dim); }
   #stats span+span { border-left:1px solid var(--edge); }
   #stats b { display:block; font:bold 19px/1.25 ui-monospace,monospace; }
-  #room { position:relative; overflow:hidden; border:3px solid var(--ink); border-radius:8px; }
-  #desks button { -webkit-tap-highlight-color:transparent; position:absolute; background:transparent; box-shadow:none; border:0; min-height:0; padding:0;
-    display:flex; justify-content:center; align-items:end; color:#3f2c47; font-size:clamp(10px,2.65vw,14px); line-height:1.1; white-space:nowrap; }
+  .sprite { display:inline-block; background-image:url('assets/staff.webp'); background-size:300% 200%; aspect-ratio:1; vertical-align:middle; }
+  .content,.content .sprite { background-position:50% 0; }
+  .service,.service .sprite { background-position:100% 0; }
+  .boss .sprite { background-position:0 100%; }
+  .empty .sprite { background-position:50% 100%; }
+  .server .sprite { background-position:100% 100%; }
+  .agent i { width:42px; margin-right:5px; }
+  #room { position:relative; overflow:hidden; border:3px solid var(--ink); border-radius:12px; aspect-ratio:16/9;
+    background:#322345 url('assets/office.webp') center/cover; box-shadow:0 3px var(--ink); container-type:inline-size; }
+  #room[data-art=studio] { background-image:url('assets/studio.webp'); }
+  #room[data-art=hq] { background-image:url('assets/hq.webp'); }
+  #room::after { content:""; position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 0 0 2px #ffda9d4d,inset 0 -7px 22px #280d412e; border-radius:9px; }
+  #room .line { position:absolute; top:4%; left:2%; right:2%; font-size:clamp(10px,2.7cqw,14px); color:#ffebbb; }
+  #room .line span { padding:3px 8px; border-radius:5px; background:#20172de3; }
+  #location::before { content:"✦ "; color:var(--gold); }
+  #desks>div { display:flex; align-items:end; justify-content:space-evenly; position:absolute; left:1%; width:98%; }
+  .front { bottom:4%; }
+  .back { bottom:37%; }
+  #desks.loft .back { justify-content:start; left:3%; width:16%; bottom:41%; }
+  #desks.loft .front { left:8%; width:92%; }
+  #desks button { -webkit-tap-highlight-color:transparent; position:relative; flex:1; aspect-ratio:1; max-width:19cqw;
+    background:transparent; box-shadow:none; border:0; min-height:0; padding:0; font-size:clamp(10px,2.85cqw,15px); line-height:1.15; white-space:nowrap; }
+  #desks.loft button { max-width:29cqw; }
+  #desks .back { z-index:1; }
+  #desks .working .sprite::before { content:""; position:absolute; left:76%; top:20%; background:var(--mint); width:5%; height:5%; animation:dots 1.2s steps(1) infinite; }
+  @keyframes dots { 33% { box-shadow:1.4cqw 0 var(--mint); } 66% { box-shadow:1.4cqw 0 var(--mint),2.8cqw 0 var(--mint); } }
   #desks button:focus-visible { outline-offset:-2px; }
-  #desks button span { background:#4a3051; border-radius:3px; padding:2px 4px; color:#fff4ce; max-width:100%; overflow:hidden; }
-  #desks [data-act=desk] span { background:#29355a; color:#94f7dc; }
+  #desks button::before { content:""; position:absolute; left:5%; bottom:5%; width:94%; height:15%; border-radius:50%; background:#32153863; box-shadow:0 0 4px #4719316e; }
+  #desks button .sprite { position:absolute; inset:0; }
+  #desks button span { position:absolute; bottom:-4%; left:50%; transform:translateX(-50%); padding:2px .52em; color:#fff5dc; background:#261d3ef5; box-shadow:0 1px 0 #ffe4bf7a; border-radius:4px; }
+  #desks .empty span { color:#232039; background:var(--gold); }
+  #desks .working span { color:var(--mint); }
+  #desks .working::after,#desks .server::after { content:""; position:absolute; top:59%; left:44%; width:11%; height:6%; background:#acfaff; box-shadow:0 0 8px 2px #4efaff; animation:pulse 1.1s alternate infinite; }
+  #desks .server::after { top:39%; }
+  #desks .working::after { height:3%; top:62%; }
+  #desks .working span::before { content:"● "; font-size:.8em; }
+  .toast::before,.toast::after { content:"✦"; display:inline-block; margin:0 .35em; color:#ffd363; animation:coins .85s ease-out both; }
+  @keyframes coins { 0% { transform:translateY(15px); } 50% { transform:translateY(-9px); } }
+  .toast { position:absolute; left:50%; top:26%; white-space:nowrap; transform:translateX(-50%); font:bold clamp(17px,4cqw,29px) monospace; color:#fff8b4; text-shadow:1px 2px 0 #532c46,0 0 6px #251333; animation:rise 1.7s both; }
+  .spark { position:absolute; width:0.75%; aspect-ratio:1; background:#fffac4; box-shadow:0 0 7px 2px #ffe278; animation:pulse 2.5s infinite alternate; pointer-events:none; }
+  @keyframes pulse { 0%,20% { opacity:.08; } 90%,100% { opacity:.88; } }
+  @keyframes rise { 0% { top:37%; } 70% { opacity:1; } 100% { top:12%; opacity:0; } }
+  @media (prefers-reduced-motion:reduce) { #desks button::after,#desks button .sprite::before,.spark,.toast { display:none; } }
   #turnbar button { flex:1; font-size:16px; min-height:49px; }
   #turnbar .primary { flex:1.3; }
   kbd { font:12px monospace; padding-left:6px; opacity:.7; }
-  #notice { display:flex; align-items:center; gap:8px; text-align:left; padding:10px 13px; font-size:13px; min-height:48px; font-weight:500; background:#222b49; }
+  #notice { display:flex; align-items:center; gap:8px; text-align:left; padding:10px 13px; font-size:13px; min-height:48px; font-weight:500; background:#292647; }
   #notice::before { content:"◆"; color:var(--mint); }
   #notice::after { content:"›"; margin-left:auto; font-size:18px; color:var(--dim); }
   #side { display:flex; flex-direction:column; max-height:calc(100dvh - 34px); }
   nav { display:flex; background:var(--panel); margin:5px 6px 0; border-bottom:2px solid var(--ink); }
   nav button { flex:1; padding:0; font-size:15px; color:var(--dim); box-shadow:none; border:0; border-radius:0; background:none; min-height:48px; }
-  nav [aria-pressed=true] { color:var(--gold); box-shadow:inset 0 -4px var(--gold); background:#303957; }
-  #pages { overflow-y:auto; scrollbar-width:thin; scrollbar-color:#627097 transparent; padding:14px; }
+  nav [aria-pressed=true] { color:var(--gold); box-shadow:inset 0 -4px var(--gold); background:#373257; }
+  nav svg { width:15px; height:15px; vertical-align:-2px; margin-right:5px; }
+  nav button[aria-pressed=true] svg { filter:drop-shadow(0 2px #9f5d46); }
+  #company::before { content:""; display:inline-block; width:12px; aspect-ratio:1; background:var(--gold); clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%); margin-right:7px; }
+  #pages { overflow-y:auto; scrollbar-width:thin; scrollbar-color:#74689b transparent; padding:14px; }
   h3 { font-size:16px; margin:0 0 9px; }
   h3:not(:first-child), #pages div+div>h3:first-child { margin-top:16px; }
   #projects:empty + #offers h3 { margin-top:0; }
   .row { padding:11px 0; border-bottom:1px dashed var(--edge); flex-wrap:wrap; }
   .row:last-child { border-bottom:0; }
   .grow { flex:1; min-width:0; }
-  .job { border:2px solid #48567b; background:#2b3656; border-radius:7px; padding:11px; margin:0 0 10px; }
-  .job.sample { border-color:var(--mint); background:#213f4c; }
+  .job { border:1px solid #504975; border-left:4px solid var(--type,#9c95cf); background:linear-gradient(110deg,#393459,#312e50); border-radius:9px; padding:11px; margin:0 0 10px; }
+  .job.sample { border-color:#6dc3af; border-left-color:var(--mint); background:linear-gradient(120deg,#244850,#243951); }
   .job b { font-size:15px; }
   .job .line { flex-wrap:wrap; }
   #projects .line.dim { gap:4px; }
@@ -80,12 +124,14 @@
   .job button { min-width:76px; }
   .tag { color:var(--mint); font-size:12px; padding-right:6px; }
   .bar { background:var(--ink); height:8px; margin:8px 0 5px; border-radius:3px; overflow:hidden; }
-  .bar i { display:block; height:100%; background:var(--mint); }
+  .bar i { display:block; height:100%; background:repeating-linear-gradient(to right,transparent 0 19px,#26234555 19px 21px),linear-gradient(90deg,#56bdbe,var(--mint)); }
   select { min-width:0; max-width:100%; padding:4px; }
   .agent select { width:100%; }
-  .agent { padding:10px; background:#303b5d; border-radius:6px; margin:10px 0; }
+  .agent { padding:10px; background:#383457; border-radius:6px; margin:10px 0; }
   .agent .line,.agent select { margin-top:6px; }
   .agent .line:first-child { margin:0; }
+  .agent:focus-within { outline:2px solid var(--gold); }
+  .agent .good { padding:6px 0; font-size:13px; }
   #actions,#mode { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px; }
   #actions button,#mode button { font-size:14px; padding:5px 0; }
   #actions .dim { grid-column:1 / -1; }
@@ -109,30 +155,31 @@
   .card { text-align:left; }
   @media (hover:hover) {
     button:hover:not(:disabled) { filter:brightness(1.12); }
-    #desks button:hover { outline:2px solid var(--gold); outline-offset:-2px; }
+    #desks button:hover .sprite { filter:drop-shadow(0 0 5px #fff9ba); }
   }
   @media (max-width:900px) {
     #app { display:block; max-width:560px; padding:8px 9px calc(87px + env(safe-area-inset-bottom)); }
     #main { gap:8px; }
     #stats b { font-size:clamp(13px,3.95vw,17px); }
     #stats { padding:7px 0; }
-    #room { width:min(100%,52svh); margin:auto; }
+    #room { width:min(100%,61svh); margin:auto; }
     #side { margin-top:9px; max-height:none; }
     #pages { padding:10px; overflow:visible; }
     nav { position:sticky; top:0; z-index:1; }
     nav button { min-height:42px; font-size:14px; }
-    #turnbar { position:fixed; bottom:0; left:0; right:0; z-index:2; margin:auto; max-width:560px; padding:9px 10px calc(12px + env(safe-area-inset-bottom)); background:#181d36; border-top:2px solid var(--edge); }
+    #turnbar { position:fixed; bottom:0; left:0; right:0; z-index:2; margin:auto; max-width:560px; padding:9px 10px calc(12px + env(safe-area-inset-bottom)); background:#1e1a35; border-top:2px solid var(--edge); }
     kbd { display:none; }
     #notice { min-height:42px; padding:6px 10px; }
     #start { padding:clamp(10px,4vh,40px) 10px 16px; }
     #directions { padding:14px; }
-    .direction { grid-template-columns:38px 1fr auto; padding:10px; gap:9px; }
+    .direction { grid-template-columns:44px 1fr auto; padding:10px; gap:9px; }
     .direction strong { font-size:15px; }
     .job { padding:9px; }
     .job b { font-size:14px; }
     html { scroll-padding:48px 0 calc(82px + env(safe-area-inset-bottom)); }
   }
   @media (max-width:360px) {
+    nav svg { width:12px; height:12px; margin-right:3px; }
     #stats b { font-size:13px; }
     .direction { grid-template-columns:31px 1fr auto; gap:6px; padding:9px 7px; }
     .direction small { font-size:11px; }
@@ -142,12 +189,14 @@
   @media (max-width:900px) and (max-height:700px) {
     #main { gap:5px; }
     #start { padding:8px; }
-    #room { width:min(100%,max(245px,48svh)); }
+    #room { width:min(100%,max(245px,54svh)); }
     #stats { padding:4px 0; }
     #side { margin-top:5px; }
     #pages { padding:7px 9px; }
     #projects:empty + #offers h3 { display:none; }
-    .direction { min-height:68px; }
+    .direction { min-height:64px; margin-top:7px; }
+    #directions { padding:8px 12px 12px; }
+    #directions p { margin-bottom:6px; }
     #desks button { font-size:10px; }
     #desks button span { padding:1px 2px; }
     #notice { min-height:34px; padding:2px 7px; font-size:12px; }
@@ -160,7 +209,7 @@
 <body>
 <main id="start">
   <div class="cover box">
-    <div class="hero"><canvas id="sky" width="320" height="142" aria-hidden="true"></canvas><h1>一人公司<span class="gold">物语</span></h1></div>
+    <div class="hero"><img id="sky" alt="" width="1672" height="941" src="assets/cover.webp"><h1>一人公司<span class="gold">物语</span></h1></div>
     <div id="directions"></div>
   </div>
 </main>
@@ -169,7 +218,9 @@
     <header><b id="company"></b><span id="date" class="gold"></span><button data-act="home">存档返回</button></header>
     <div class="box" id="stats"></div>
     <div id="room">
-      <canvas id="cv" width="960" height="540" aria-label="像素办公室"></canvas>
+      <div class="line"><span id="location"></span><span id="destination"></span></div>
+      <i class="spark" style="left:33%;top:31%"></i><i class="spark" style="left:52%;top:16%;animation-delay:-2s"></i>
+      <i class="spark" style="left:70%;top:36%;animation-delay:-1s"></i>
       <div id="desks"></div>
     </div>
     <button id="notice" data-act="page" data-v="diary" aria-live="polite"></button>
@@ -180,11 +231,11 @@
   </div>
   <div id="side" class="box">
     <nav aria-label="经营菜单">
-      <button data-act="page" data-v="orders" aria-pressed="true">订单</button>
-      <button data-act="page" data-v="team">团队</button>
-      <button data-act="page" data-v="operate">经营</button>
-      <button data-act="page" data-v="tech">升级</button>
-      <button data-act="page" data-v="diary">日记</button>
+      <button data-act="page" data-v="orders" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges"><path d="M3 2H6V1H10V2H13V15H3Z"/><path d="M5 5H11V7H5ZM5 9H10V11H5Z" fill="#332a50"/></svg>订单</button>
+      <button data-act="page" data-v="team"><svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges"><path d="M2 4H4V2H12V4H14V12H12V14H4V12H2ZM0 6H1V10H0ZM15 6H16V10H15Z"/><path d="M5 6H7V10H5ZM9 6H11V10H9Z" fill="#332a50"/></svg>团队</button>
+      <button data-act="page" data-v="operate"><svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges"><path d="M1 13H15V15H1ZM2 8H5V12H2ZM7 5H10V12H7ZM12 1H15V12H12Z"/></svg>经营</button>
+      <button data-act="page" data-v="tech"><svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges"><path d="M7 1H9V3H11V5H13V7H15V9H10V15H6V9H1V7H3V5H5V3H7Z"/></svg>升级</button>
+      <button data-act="page" data-v="diary"><svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges"><path d="M1 2H7V3H9V2H15V14H9V15H7V14H1Z"/><path d="M7 4H9V13H7ZM3 5H6V6H3ZM10 5H13V6H10ZM3 8H6V9H3ZM10 8H13V9H10Z" fill="#332a50"/></svg>日记</button>
     </nav>
     <div id="pages">
       <section id="orders"><div id="projects"></div><div id="offers"></div></section>
