@@ -48,6 +48,13 @@ function showPage(name) {
   if ($('side').getBoundingClientRect().top < 0) $('side').scrollIntoView();
 }
 
+// 旧存档保存了整句日报和日志。只更新显示，保留原始记录。
+function storyText(text) {
+  return text.replaceAll('¥', '✦').replace('日赚过万', '开工日记')
+    .replace('月入 10 万', '交付百单').replace('公司月入', '公司月报')
+    .replace('开出 ✦1 亿年薪挖你去当', '邀你担任').replace('1 元购车','一星币购车');
+}
+
 function renderPanel() {
   const dir = SIM.D.directions.find(d => d.id === G.dir);
   $('company').textContent = dir.name;
@@ -72,9 +79,9 @@ function renderPanel() {
   const notice = $('notice');
   if (G.cash < 0) notice.textContent = `已透支，额度 ${money(SIM.CREDIT)}，注意每日利息！`;
   else if (!G.agents.length) notice.textContent = '团队还没有人，点空工位招募一名员工。';
-  else if (hit) notice.textContent = hit;
+  else if (hit) notice.textContent = storyText(hit);
   else if (lastRun) notice.textContent = `快进 ${lastRun.days} 天 · ${lastRun.reason}`;
-  else if (G.report && G.projects.length) notice.textContent = G.report.work[0]+' · 查看日报';
+  else if (G.report && G.projects.length) notice.textContent = storyText(G.report.work[0])+' · 查看日报';
   else if (G.projects.length) notice.textContent = '已接单！点「下一天」开工，或快进到下一件事。';
   else if (!G.offers.length) notice.textContent = '暂时没有订单，可以去「经营」跑客户。';
   else notice.textContent = G.agents.length < SIM.MAX_AGENTS ? '选一笔订单开工吧，空工位可以招人。' : '团队已满员，选一笔新订单开工吧。';
@@ -95,7 +102,7 @@ function renderPanel() {
   $('report').innerHTML = G.report
     ? (lastRun ? `<div class="good">⏩ 连续推进 ${lastRun.days} 天，停下原因：${lastRun.reason}</div>` : '') +
       `<b>第 ${G.report.day} 天</b>　<span class="good">收入 ${money(G.report.income)}</span>　<span class="bad">token ${money(G.report.token)}</span>` +
-      [...G.report.work, ...G.report.lines].map(t => `<div>${t}</div>`).join('')
+      [...G.report.work, ...G.report.lines].map(t => `<div>${storyText(t)}</div>`).join('')
     : '<span class="dim">新公司开张。接几个单子、配好模型，然后点「下一天」。</span>';
 
   const cost = SIM.hireCost(G);
@@ -155,7 +162,7 @@ function renderPanel() {
     (G.upgrades.includes(u.id) ? '<span class="good">✔ 已拥有</span>'
       : `<button data-act="buy" data-id="${u.id}" ${G.cash < u.cost ? 'disabled' : ''}>${money(u.cost)}</button>`) + '</div>').join('');
 
-  $('log').innerHTML = G.log.map(l => `<div><span class="dim">D${l.day}</span> ${l.text}</div>`).join('');
+  $('log').innerHTML = G.log.map(l => `<div><span class="dim">D${l.day}</span> ${storyText(l.text)}</div>`).join('');
 }
 
 // ---------- 弹窗 ----------
@@ -277,7 +284,7 @@ function showCard() {
 function showPopups() {
   if (!G.popups.length) return;
   const letter = G.report?.samplePassed && !G.over && SIM.D.directions.find(d => d.id === G.dir).letter;
-  const texts = G.popups.splice(0);
+  const texts = G.popups.splice(0).map(storyText);
   const title = { win: '🏆 胜利', lose: '📉 破产', sold: '🤝 收购结局', hired: '💼 打工人结局' }[G.over]
     || (texts.every(t => t.startsWith('📖')) ? `📖 创业日记 · 第 ${G.day} 天` : '📢 新消息');
   const firstPay = !G.over && G.report && G.milestones.some(m => m.id === 'firstPay' && m.day === G.day);
