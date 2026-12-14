@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const TYPE_COLOR = { code: '#8acfff', content: '#ffaccb', service: '#93edbc' };
 const SAVE_KEY = "opc-save";
-let G = null, lastRun = null;
+let G = null, lastRun = null, savedGame = null;
 
 const offices = [
   { name: '夕阳阁楼', goal: '10 万', art: 'office' },
@@ -170,11 +170,14 @@ function showStart() {
   G = null;
   $('app').hidden = true;
   $('start').hidden = false;
-  let saved = null;
-  try { saved = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch {}
+  if ($('saveWarning').hidden) {
+    try { savedGame = JSON.parse(localStorage.getItem(SAVE_KEY)); }
+    catch { $('saveWarning').hidden = false; }
+  }
+  $('startWarning').hidden = $('saveWarning').hidden;
   $('directions').innerHTML = '<p>带着 AI 员工，攒下 <b class="gold">100 万星币 ✦</b></p>' +
-    (saved?.v === SIM.SAVE_V && !saved.over ?
-      `<button class="primary" data-act="load">▶ 继续上局　 第 ${saved.day} 天 · ${money(saved.cash)}</button>` : '') +
+    (savedGame?.v === SIM.SAVE_V && !savedGame.over ?
+      `<button class="primary" data-act="load">▶ 继续上局　 第 ${savedGame.day} 天 · ${money(savedGame.cash)}</button>` : '') +
     '<h3>选个方向，开始创业</h3>' + SIM.D.directions.map(d =>
       `<button class="direction" style="--accent:${TYPE_COLOR[d.id]}" data-act="start" data-id="${d.id}">
         <i class="sprite ${d.id}" aria-hidden="true"></i>
@@ -301,7 +304,17 @@ function showPending() {
     v.options.map((o, i) => `<button class="card" data-act="choose" data-i="${i}">${o}</button>`).join(''));
 }
 
-const save = () => G.over ? localStorage.removeItem(SAVE_KEY) : localStorage.setItem(SAVE_KEY, JSON.stringify(G));
+function save() {
+  savedGame = G.over ? null : G;
+  try {
+    if (G.over) localStorage.removeItem(SAVE_KEY);
+    else localStorage.setItem(SAVE_KEY, JSON.stringify(G));
+    $('saveWarning').hidden = true;
+  } catch {
+    $('saveWarning').hidden = false;
+  }
+  $('home').textContent = $('saveWarning').hidden ? '存档返回' : '返回标题';
+}
 
 // ---------- 推进（玩家点击才会走）：fast = 一直推进到有事发生 ----------
 function nextDay(fast = false) {
@@ -332,7 +345,7 @@ document.addEventListener('click', e => {
     case 'start':
       if (document.querySelector('[data-act=load]') && !confirm('新开公司会覆盖上局存档，确定开始吗？')) return;
       enterGame(SIM.newGame(b.dataset.id)); return;
-    case 'load': enterGame(JSON.parse(localStorage.getItem(SAVE_KEY))); return;
+    case 'load': enterGame(savedGame); return;
     case 'souvenir': showCard(); return;
     case 'home': save(); showStart(); return;
     case 'restart': $('modal').close(); showStart(); return;
