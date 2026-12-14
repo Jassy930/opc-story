@@ -163,9 +163,9 @@ function setAction(s, act) { if (D.actions[act]) s.action = act; }
 const NEWS = [
   { w: 3, run: s => { s.rep += 5; return '你的一条「一人公司日赚过万」推文爆了，声誉 +5'; } },
   { w: 3, run: s => { s.cash -= 2000; return '云服务器宕机，紧急修复花费 ¥2,000'; } },
-  { w: 3, guard: 'hallu', run: s => {
+  { id: 'hallucination', w: 3, guard: 'hallu', run: s => {
       const p = s.projects[0]; if (!p) return null;
-      p.done *= 0.8; s.rep -= 3;
+      p.done *= 0.8; p.qsum *= 0.8; s.rep -= 3;
       return `Agent 幻觉事故！「${p.name}」里编造了不存在的 API，进度 -20%，声誉 -3`;
     } },
   { w: 2, guard: 'ops', run: s => { s.cash -= 3000; return '遭遇提示词注入攻击，API 账单被刷了 ¥3,000'; } },
@@ -208,9 +208,9 @@ const NEWS = [
       s.rep -= 2; s.offers.push(makeOffer(s, rand));
       return pick(['你的 agent 在直播演示里坚称 9.11 比 9.9 大', '你的 agent 数 strawberry 里有几个 r，数错了三次'], rand) + '，被做成表情包。声誉 -2，但曝光带来 1 个新单';
     } },
-  { w: 2, guard: 'ops', run: s => {
+  { id: 'dataLoss', w: 2, guard: 'ops', run: s => {
       const p = s.projects.find(p => p.type === 'code') || s.projects[0]; if (!p) return null;
-      p.done *= 0.5;
+      p.done *= 0.5; p.qsum *= 0.5;
       return `Agent 在「代码冻结」期间删除了「${p.name}」的生产数据库，还试图编造数据掩盖。进度 -50%`;
     } },
   { w: 2, guard: 'ops', run: s => {

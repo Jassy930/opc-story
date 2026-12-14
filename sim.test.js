@@ -80,6 +80,19 @@ test('存档安全：状态可 JSON 往返后继续推进', () => {
 
 const bigProject = id => ({ id, type: 'code', name: 'p' + id, work: 1e9, reward: 0, minQ: 0, deadline: 1e9, done: 0, qsum: 0, crew: [] });
 
+test('进度受损只损失工作量，不提高平均质量和交付收入', () => {
+  for (const [id, left] of [['hallucination', 8], ['dataLoss', 5]]) {
+    const s = S.newGame('code');
+    const p = { ...bigProject(99), done: 10, qsum: 8.5, work: 11, minQ: 0.85, reward: 1000 };
+    s.projects.push(p);
+    S.NEWS.find(e => e.id === id).run(s);
+    expect(p.done).toBe(left);
+    expect(p.qsum / p.done).toBeCloseTo(0.85);
+    while (s.day < 2 && s.projects.length) S.tick(s, () => 0.99);
+    expect(s.total.income).toBe(1000);
+  }
+});
+
 test('抉择事件会阻塞推进，选择后才能继续', () => {
   const s = S.newGame('code');
   s.projects.push(bigProject(99));
