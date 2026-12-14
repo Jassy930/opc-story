@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Solo Startup Story · First Contract</title>
+<style>
+  * { box-sizing:border-box }
+  :root { --gold:#ffda85; --mint:#86efd4; --ink:#19162e; --paper:#fff4da; color-scheme:dark }
+  body { margin:0; color:var(--paper); background:radial-gradient(#ffc9a544 1px,transparent 1.5px) 3px 6px/79px 91px,radial-gradient(ellipse at 50% 20%,#573352,#211b3c 63%,#16142a) fixed; font:15px/1.45 system-ui,sans-serif; min-height:100svh; display:grid; place-items:center }
+  main { width:min(100%,1000px); padding:clamp(10px,3vw,28px) }
+  article { display:grid; grid-template-columns:1.22fr 1fr; align-items:center; border:2px solid #76537b; border-radius:22px; overflow:hidden; background:#24203c; box-shadow:0 8px #15122b,0 24px 50px #130e2c88 }
+  header { background:linear-gradient(transparent 62%,#211b39),url('../assets/cover.webp') 50% 68%/cover; align-self:stretch; display:flex; flex-direction:column; padding:30px; min-height:508px; position:relative; text-align:center; text-shadow:0 3px #582b49,0 0 12px #472443 }
+  header.play { background-image:linear-gradient(transparent 58%,#17142c),url('../assets/office.webp'); background-position:50% 52% }
+  h1,h2,p { margin:0 }
+  h1 { font:900 clamp(40px,5vw,64px)/1 Georgia,serif; letter-spacing:-.04em; margin-top:16px }
+  h1 em { display:block; color:var(--gold) }
+  .tag { text-transform:uppercase; font:bold 12px/1.5 ui-monospace,monospace; letter-spacing:.12em; color:var(--mint) }
+  header .tag { align-self:center; background:#19162ecc; padding:3px 10px; border-radius:6px; text-shadow:none }
+  #where { margin-top:auto; font-weight:700; padding-top:14px }
+  section { padding:clamp(16px,3vw,32px); min-width:0 }
+  h2 { font:700 clamp(25px,3vw,32px)/1.12 Georgia,serif; margin:9px 0 12px }
+  p,small { color:#d3cce6 }
+  small { font-size:13px; font-weight:500; display:block; line-height:1.45 }
+  button { font:700 15px/1.35 system-ui,sans-serif; background:#383255; color:inherit; border:1px solid #625980; border-radius:10px; padding:12px; min-height:46px; cursor:pointer; touch-action:manipulation }
+  button:hover { border-color:var(--gold) }
+  :focus-visible { outline:3px solid white; outline-offset:3px }
+  .client { background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 15%,#24213f),#322d50); display:flex; gap:12px; align-items:center; text-align:left; margin:12px 0 0; width:100%; font-size:17px; color:var(--accent) }
+  .client:after { content:"›"; margin-left:auto; font-size:24px }
+  i { background:url('../assets/staff.webp') 0 0/300% 200%; width:55px; aspect-ratio:1; flex:none }
+  i.content { background-position:50% 0 }
+  i.service { background-position:100% 0 }
+  header i { position:absolute; width:39%; bottom:11%; left:11%; filter:drop-shadow(0 8px 5px #44203977) }
+  header i:last-of-type { background-position:0 100%; left:51% }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:7px; margin:10px 0 }
+  .row button { flex:1; padding:10px 4px }
+  button[aria-pressed=true] { color:var(--mint); background:#253e48; border-color:var(--mint) }
+  .gold,b { color:var(--gold) }
+  .go { background:var(--gold); color:#302036; border-color:#ffdf94; box-shadow:0 3px #b77258 }
+  .full { width:100%; margin-top:16px }
+  label { display:block; padding:12px 0; cursor:pointer }
+  input { width:18px; height:18px; margin:0 6px 0 0; vertical-align:-4px; accent-color:var(--mint) }
+  progress { display:block; width:100%; accent-color:var(--mint) }
+  aside { background:var(--paper); color:#342340; border-top:5px solid var(--gold); border-radius:8px; padding:4px 16px; margin:14px 0 }
+  aside .row:last-child { border-top:1px dashed #b99473; padding-top:9px; color:#146655; font-size:18px }
+  blockquote { margin:8px 0 16px; color:var(--paper) }
+  footer { text-align:center; margin:18px 0 6px; color:#c2b7d6; font-size:13px }
+  @media(max-width:780px) {
+    main { max-width:560px }
+    article { grid-template-columns:1fr }
+    header { min-height:0; aspect-ratio:1.74; padding:12px; background-position:center }
+    h1 { font-size:clamp(27px,8.5vw,43px); margin-top:2px }
+    h1 em { display:inline }
+    header i { width:26%; left:22%; bottom:12% }
+    header i:last-of-type { left:52% }
+    #where { font-size:13px }
+    .client { padding:10px; font-size:16px }
+    .client i { width:44px }
+    .tag { font-size:11px }
+  }
+</style>
+<main>
+  <article>
+    <header id="art"></header>
+    <section id="panel" aria-live="polite"></section>
+  </article>
+  <footer>First Contract &nbsp;·&nbsp; A one-job demo &nbsp;·&nbsp; Progress lasts until you close or refresh this page.</footer>
+</main>
+<script src="../data.js"></script>
+<script src="../sim.js"></script>
+<script>
+  const art = document.getElementById('art'), panel = document.getElementById('panel');
+  const clients = {
+    code: ['Corner Café', 'Build a mobile ordering page.', 'The first order is an iced latte, light on ice. The note reads, “For the programmer upstairs. This one’s on me.”', '#9bd9ff'],
+    content: ['Secondhand Books', 'Write the opening-day sign.', 'The owner sends a photo. A kid is clutching a stack of comics under your sign. “Give an old story a new home.”', '#ffabc7'],
+    service: ['Flower Shop', 'Set up automatic replies.', 'Your bot took an order at 3 a.m. The florist slept through the night and still had time to wrap a bouquet for a proposal.', '#91efcf'],
+  };
+  const modes = { eco: 'Eco', normal: 'Standard', turbo: 'Turbo' };
+  const coins = n => '✦ ' + Math.round(n).toLocaleString('en-US');
+  const row = (label, value) => '<div class="row"><span>' + label + '</span><strong>' + value + '</strong></div>';
+  function start() {
+    art.className = '';
+    art.innerHTML = '<div class="tag">✦ &nbsp; First Contract &nbsp; ✦</div><h1>Solo Startup <em>Story</em></h1><div id="where">One attic. One AI employee. One week.</div>';
+    panel.innerHTML = '<div class="tag">The neighborhood</div><h2>Pick your first client</h2><p>Three shops need a hand. Take a job and see what’s left after the computing bill.</p>' +
+      Object.entries(clients).map(([id, [shop, task, , color]]) =>
+        `<button class="client" data-id="${id}" style="--accent:${color}"><i class="${id}"></i><span>${shop}<small>${task}</small></span></button>`).join('');
+    for (const btn of panel.querySelectorAll('button')) btn.onclick = () => work(btn.dataset.id);
+  }
+  function work(id) {
+    // 序章只演示首单，固定随机数让玩家能直接比较不同算力方案。
+    const quiet = () => 0.85;
+    const game = SIM.newGame(id, quiet), job = game.offers[0];
+    const [shop, task, letter] = clients[id];
+    SIM.accept(game, job.id);
+    art.className = 'play';
+    art.innerHTML = `<div class="tag">✦ &nbsp; Sunset Attic &nbsp; ✦</div><i class="${id}"></i><i></i><div id="where"></div>`;
+    panel.innerHTML = `<div class="tag">${shop} · ${job.days} days</div><h2>${task}</h2>
+      <p>Base fee <b>${coins(job.reward)}</b> · Target quality ${Math.round(job.minQ * 100)}%</p>
+      <small>Better work earns a bonus of up to 15%.</small>
+      <div class="row" role="group" aria-label="Computing mode">${Object.entries(modes).map(([k,v]) => `<button data-mode="${k}">${v}</button>`).join('')}</div>
+      <div id="forecast"></div>
+      <label><input type="checkbox">Review the work yourself<small>+10 quality points for 20 energy each day.</small></label>
+      <progress aria-label="Work completed" max="${job.work}" value="0"></progress>
+      <div class="row"><button id="day">Next day</button><button class="go" id="finish">Finish job ›</button></div>`;
+    const review = panel.querySelector('input'), buttons = panel.querySelectorAll('[data-mode]');
+    const project = game.projects[0];
+    function update() {
+      document.getElementById('where').textContent = 'Day ' + game.day + '   ·   ' + coins(game.cash) + '   ·   Energy ' + game.energy;
+      if (game.delivered) {
+        const {income,token} = game.total;
+        panel.innerHTML = `<div class="tag">Day ${game.day} · Delivered</div><h2>Your first payment</h2>
+          <aside>${row('Client payment', coins(income))}${row('Computing bill', '−' + coins(token))}${row('You kept', coins(income-token))}</aside>
+          <div class="tag">${shop}</div><blockquote>${letter}</blockquote>
+          <p>You text Mom your first receipt. A thumbs-up. Then, “So… are you working late again?”</p>
+          <button class="go full">Try another contract ↻</button>`;
+        panel.querySelector('button').onclick = start;
+        return;
+      }
+      for (const b of buttons) b.setAttribute('aria-pressed', b.dataset.mode === game.mode);
+      const days = Math.ceil((project.work - project.done) / SIM.teamRate(game, id));
+      const fee = SIM.dailyCost(game, game.agents[0]);
+      const quality = SIM.teamQuality(game) + (review.checked ? .1 : 0);
+      document.getElementById('forecast').innerHTML = row('Estimated time to finish', days + (days === 1 ? ' day' : ' days')) +
+        row('Computing per day', coins(fee)) + row('Today’s quality', Math.round(quality*100) + '%');
+      panel.querySelector('progress').value = project.done;
+    }
+    for (const b of buttons) b.onclick = () => { SIM.setMode(game, b.dataset.mode); update(); };
+    review.onchange = () => { SIM.setAction(game, review.checked ? 'review' : 'manage'); update(); };
+    document.getElementById('day').onclick = () => { SIM.tick(game, quiet); update(); };
+    document.getElementById('finish').onclick = () => { SIM.runUntil(game, job.days, quiet); update(); };
+    update();
+  }
+  start();
+</script>
+</html>

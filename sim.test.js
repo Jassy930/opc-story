@@ -30,6 +30,23 @@ test('三种方向都能手动接试单，默认配置快进三天交付并盈�
   }
 });
 
+test('英文序章每个客户都能在约定工期内交付，算力和把关影响实收', () => {
+  const quiet = () => 0.85;
+  for (const dir of S.D.directions) {
+    for (const [mode, days, net, reviewed] of [['eco', 4, 1840, 2040], ['normal', 3, 1640, 1680], ['turbo', 3, 384, 384]]) {
+      for (const review of [false, true]) {
+        const s = S.newGame(dir.id, quiet);
+        const job = s.offers[0];
+        S.accept(s, job.id);
+        S.setMode(s, mode);
+        if (review) S.setAction(s, 'review');
+        S.runUntil(s, job.days, quiet);
+        expect([s.day, s.report.samplePassed, s.cash - dir.cash]).toEqual([days, true, review ? reviewed : net]);
+      }
+    }
+  }
+});
+
 test('干活会烧 token 扣钱，空闲不扣', () => {
   const s = S.newGame('code', seeded(1));
   s.offers = [];
