@@ -23,6 +23,7 @@ function device(host, initial, support = true) {
     translate: noop,
     scale: noop,
     drawImage: noop,
+    createLinearGradient: () => ({ addColorStop: noop }),
     fillRect(x, y, w) {
       if (w >= 360) labels.length = 0;
     },
@@ -35,7 +36,7 @@ function device(host, initial, support = true) {
   };
   const api = {
     createCanvas: () => ({ getContext: () => ctx }),
-    createImage: () => ({}),
+    createImage: () => ({ set src(path) { this.onload(); } }),
     getSystemInfoSync: () => ({ windowWidth: 360, windowHeight: 800, pixelRatio: 2, statusBarHeight: 24 }),
     getStorageSync: () => data,
     setStorageSync: (k, v) => {
@@ -82,15 +83,19 @@ for (const host of ['wx', 'tt']) {
   test(host + ' 三方向试单、取消滑动点击、后台恢复、读档与取消覆盖', () => {
     for (const d of S.D.directions) {
       const p = device(host);
+      expect(p.has('首单 · ' + d.sample)).toBe(true);
       p.tap(d.name);
+      expect(p.has('先接下方试单')).toBe(true);
       p.tap('接单', true);
       expect(p.state().projects).toHaveLength(0);
       p.tap('订单');
       p.tap('接单');
+      expect(p.has('试单进行中')).toBe(true);
       p.tap('快进  ▶▶');
       expect(p.state().day).toBe(3);
       expect(p.state().cash).toBe(d.cash + 1640);
       expect(p.has('街坊来信')).toBe(true);
+      expect(p.has('✦1,640')).toBe(true);
       p.events.hide();
       const q = device(host, p.state());
       q.tap('继续上局');
@@ -103,6 +108,15 @@ for (const host of ['wx', 'tt']) {
     }
   });
 }
+test('试单无人可做时提示招募，不能引导快进', () => {
+  const s = S.newGame('code');
+  S.fire(s, s.agents[0].id);
+  const p = device('wx', s);
+  p.tap('继续上局');
+  p.tap('接单');
+  expect(p.has('点空工位招募')).toBe(true);
+  expect(p.has('试单进行中')).toBe(false);
+});
 test('抖音仅从首页侧边栏返回可领奖，普通唤起清除来源，不重复领奖', () => {
   expect(device('wx').has('星标工牌')).toBe(false);
   const off = device('tt', null, false);

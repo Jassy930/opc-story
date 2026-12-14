@@ -151,31 +151,52 @@ module.exports = function play(api, S, sidebar) {
 
   function start() {
     const room = bottom - top;
-    const height = Math.min(196, room - (saved ? 319 : 262));
-    let y = top + Math.max(0, (room - height - (saved ? 319 : 262)) / 2);
-    box(5, y, 350, height + 2, raised);
+    const compact = room < (saved ? 575 : 515);
+    const row = compact ? 65 : 81;
+    const space = 3 * (row + 9) + (saved ? 55 : 0) + (compact ? 28 : 40);
+    const height = Math.min(315, room - space);
+    let y = top + Math.max(0, (room - height - space) / 2);
     if (art.cover) {
-      const crop = Math.min(1280, (720 * 350) / height);
-      const ch = (crop * height) / 350;
-      c.drawImage(art.cover, (1280 - crop) / 2, (720 - ch) / 2, crop, ch, 5, y, 350, height);
+      const crop = Math.min(1280, (720 * W) / height);
+      const ch = (crop * height) / W;
+      c.drawImage(art.cover, (1280 - crop) / 2, (720 - ch) / 2, crop, ch, 0, y, W, height);
+      const shade = c.createLinearGradient(0, y, 0, y + height);
+      shade.addColorStop(0, ink);
+      shade.addColorStop(0.26, 'rgba(44,22,65,0.38)');
+      shade.addColorStop(0.55, 'rgba(44,22,65,0)');
+      shade.addColorStop(0.84, 'rgba(24,21,47,0)');
+      shade.addColorStop(1, ink);
+      box(0, y, W, height, shade, 0);
     }
-    const ty = y + height * 0.26;
-    text('一人公司物语', 180, ty + 3, 36, '#652e50', 'center', 334, true);
-    text('一人公司物语', 180, ty, 36, light, 'center', 334, true);
-    y += height + 8;
-    text('带着智能员工，攒下 100 万星币', 180, y + 13, 15, gold, 'center', 336, true);
-    y += 32;
+    const ty = y + Math.max(24, height * 0.2);
+    const size = compact ? 32 : 39;
+    text('一人公司物语', 180, ty + 4, size, '#672f4d', 'center', 334, true);
+    text('一人公司物语', 180, ty, size, light, 'center', 334, true);
+    for (const x of [39, 321]) {
+      box(x - 6, ty, 14, 2, gold, 0);
+      box(x, ty - 6, 2, 14, gold, 0);
+      box(x - 2, ty - 2, 6, 6, light, 0);
+    }
+    y += height;
+    text('带着智能员工，攒下 100 万星币', 180, y + (compact ? 9 : 13), 15, gold, 'center', 336, true);
+    y += compact ? 28 : 40;
     if (saved) {
       button(`继续上局    第 ${saved.day} 天    ${coins(saved.cash)}`, 10, y, 340, 44, () => enter(saved), true);
-      y += 56;
+      y += 55;
     }
     D.directions.forEach((d, i) => {
-      box(10, y, 340, 65, raised, 10);
-      sprite(i, 14, y + 3, 57);
-      text(d.name, 79, y + 20, 16, colors[i], 'left', 159, true);
-      text(coins(d.cash) + '  ›', 337, y + 20, 14, light, 'right', 97, true);
-      text(d.desc, 79, y + 44, 13, dim, 'left', 260);
-      hit(10, y, 340, 65, () => {
+      const accent = colors[i];
+      box(10, y, 340, row, ['#536388', '#824f70', '#386b73'][i], 10);
+      box(11, y + 1, 338, row - 3, ['#2a355a', '#452a4b', '#1e3b49'][i], 9);
+      box(17, y + (row - 53) / 2, 54, 53, ink, 8);
+      sprite(i, 14, y + (row - 60) / 2, 60);
+      const line = y + (compact ? 20 : 16);
+      text(d.name, 82, line, 16, accent, 'left', 146, true);
+      text(coins(d.cash), 316, line, 13, light, 'right', 88, true);
+      text('›', 333, y + row / 2, 24, accent, 'center', 18, true);
+      if (!compact) text(d.desc, 82, y + 39, 12, dim, 'left', 235);
+      text('首单 · ' + d.sample, 82, y + row - 18, 13, light, 'left', 240);
+      hit(10, y, 340, row, () => {
         const create = () => enter(S.newGame(d.id));
         if (!saved && !warning) return create();
         open('重新创业', y => {
@@ -183,7 +204,7 @@ module.exports = function play(api, S, sidebar) {
           return option('确定新开一局', y, create, true);
         });
       });
-      y += 74;
+      y += row + 9;
     });
   }
 
@@ -238,14 +259,14 @@ module.exports = function play(api, S, sidebar) {
     const roomY = y + 58;
     office(roomY, h);
     const nav = roomY + h + 34;
+    const firstJob = !s.delivered && !s.failed && tab === 0;
+    const trial = firstJob && s.agents.length > 0 && s.projects.some(p => p.sample);
+    const tip = !s.agents.length ? '团队还没有人，点空工位招募一名员工。'
+      : trial ? '试单进行中，点「快进」查看进度。'
+      : firstJob && !s.projects.length && s.offers.some(o => o.sample) ? '先接下方试单，再点「快进」推进工期。'
+      : s.projects.length ? '点下一天开工，或快进到交付或新事件。' : '点接单开始工作，点空桌招募新员工。';
     text(
-      status || (s.projects.length ? '点下一天开工，或快进到交付或新事件。' : '点接单开始工作，点空桌招募新员工。'),
-      12,
-      nav - 16,
-      12,
-      mint,
-      'left',
-      334,
+      status || tip, 12, nav - 16, 12, mint, 'left', 334,
     );
     hit(8, nav - 30, 344, 29, () => page(4));
     box(6, nav, 348, 38, panel);
@@ -255,8 +276,8 @@ module.exports = function play(api, S, sidebar) {
       if (tab === i) box(x + 8, nav + 34, 52, 3, gold, 0);
       hit(x, nav, 68, 38, () => page(i));
     });
-    button('下一天  ▶', 8, bottom - 46, 184, 44, () => advance(false), true);
-    button('快进  ▶▶', 200, bottom - 46, 152, 44, s.day || s.projects.length || s.auto.accept ? () => advance(true) : null);
+    button('下一天  ▶', 8, bottom - 46, 184, 44, () => advance(false), !trial);
+    button('快进  ▶▶', 200, bottom - 46, 152, 44, s.day || s.projects.length || s.auto.accept ? () => advance(true) : null, trial);
     list(nav + 43, bottom - 52, [orders, team, operate, upgrades, diary][tab]);
   }
 
@@ -338,7 +359,7 @@ module.exports = function play(api, S, sidebar) {
         44,
         () => {
           S.accept(s, o.id);
-          status = '已接单，点下一天或快进开始交付。';
+          status = o.sample ? '' : '已接单，点下一天或快进开始交付。';
           scroll = 0;
         },
         o.sample,
@@ -567,11 +588,17 @@ module.exports = function play(api, S, sidebar) {
       return open(`创业日记 · 第 ${s.day} 天`, y => {
         if (s.milestones.some(m => m.id === 'firstPay' && m.day === s.day)) {
           if (bottom - top > 524) y = skyline(y, 91);
-          box(10, y, 340, 95, '#fff0cb');
-          text('首次到账    +' + coins(s.report.income), 24, y + 21, 15, ink);
-          text('累计算力费    −' + coins(s.total.token), 24, y + 46, 14, ink);
-          text('扣除算力费后    ' + coins(s.total.income - s.total.token), 24, y + 74, 16, '#166457', 'left', 310, true);
-          y += 110;
+          box(10, y, 340, 115, '#ffefd0');
+          box(10, y, 340, 5, gold, 2);
+          for (let x = 22; x < 340; x += 9) box(x, y + 66, 5, 1, '#bc9777', 0);
+          for (const x of [5, 344]) box(x, y + 60, 11, 13, ink, 5);
+          text('首次到账', 26, y + 24, 14, ink);
+          text('+' + coins(s.report.income), 334, y + 24, 16, ink, 'right', 190, true);
+          text('累计算力费', 26, y + 49, 14, ink);
+          text('−' + coins(s.total.token), 334, y + 49, 16, ink, 'right', 190);
+          text('扣除算力费后', 26, y + 89, 15, '#166457', 'left', 132, true);
+          text(coins(s.total.income - s.total.token), 334, y + 89, 21, '#166457', 'right', 172, true);
+          y += 130;
         }
         if (s.report.samplePassed) y = paragraph('街坊来信  ' + direction().letter, y, mint);
         for (const note of s.popups) y = paragraph(note, y);
