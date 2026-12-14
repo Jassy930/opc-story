@@ -225,10 +225,11 @@ function drawCard() {
     c.fillText(t,x,y,max);
   }
   box(0,0,1080,1440,ink);
-  if (sky.naturalWidth && !sky.src.startsWith('file:')) {
+  // 本地文件或隔离的 iframe 即使能显示封面，绘入画布后也可能无法导出。
+  const sameOrigin = /^https?:/.test(self.origin) && new URL(sky.src).origin === self.origin;
+  if (sky.naturalWidth && (sky.src.startsWith('data:') || sameOrigin)) {
     c.drawImage(sky,0,0,1080,608);
   } else {
-    // 直接双击源码页面时，本地文件图片会阻止画布导出。
     const sunset = c.createLinearGradient(0,0,0,528);
     sunset.addColorStop(0,'#724f9f');
     sunset.addColorStop(.65,'#fd8396');
