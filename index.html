@@ -2,94 +2,208 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>一人公司物语</title>
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; background: #1b1830; color: #f4ecd8; font: 14px/1.5 "Zpix", "PingFang SC", "Microsoft YaHei", monospace; -webkit-text-size-adjust: 100%; }
-  #app { display: flex; gap: 12px; padding: 12px; justify-content: center; align-items: flex-start; }
-  .box { background: #2b2745; border: 3px solid #0f0d1c; box-shadow: inset 0 0 0 2px #4a4470; padding: 8px 10px; margin-bottom: 10px; }
-  .box h3 { margin: 0 0 6px; font-size: 14px; color: #ffd166; }
-  #main { flex: 0 1 960px; min-width: 0; }
-  canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; image-rendering: pixelated; border: 3px solid #0f0d1c; }
-  #stats { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-  #stats b { color: #ffd166; }
-  #side { flex: 0 0 440px; max-height: calc(100vh - 24px); overflow-y: auto; }
-  button, select { touch-action: manipulation; font: inherit; color: #1b1830; background: #f4ecd8; border: 2px solid #0f0d1c; box-shadow: 2px 2px 0 #0f0d1c; padding: 1px 8px; cursor: pointer; }
-  button:active { transform: translate(2px, 2px); box-shadow: none; }
-  button.on { background: #ffd166; }
-  button:disabled { opacity: .45; cursor: default; }
-  select { padding: 1px 2px; box-shadow: none; max-width: 170px; }
-  .row { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px dashed #4a4470; flex-wrap: wrap; }
-  .row:last-child { border-bottom: 0; }
-  .grow { flex: 1; min-width: 0; }
-  .dim { color: #9a93b8; font-size: 12px; }
-  .bad { color: #ff6b6b; }
-  .good { color: #7bd389; }
-  .bar { height: 8px; background: #0f0d1c; margin-top: 2px; }
-  .bar i { display: block; height: 100%; background: #7bd389; }
-  .tag { font-size: 11px; padding: 0 4px; border: 1px solid; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  td, th { text-align: left; padding: 1px 4px; }
-  #log { height: 120px; overflow-y: auto; font-size: 13px; }
-  #log div { border-bottom: 1px dotted #3a3560; }
-  #modal { position: fixed; inset: 0; background: #0009; display: none; align-items: center; justify-content: center; z-index: 10; }
-  #modal .box { width: min(560px, 94vw); max-height: 88vh; overflow-y: auto; padding: 16px; }
-  #modal h2 { margin-top: 0; color: #ffd166; }
-  button.big { font-size: 18px; padding: 4px 18px; background: #ffd166; }
-  #report { font-size: 13px; max-height: 170px; overflow-y: auto; }
-  .card { display: block; width: 100%; text-align: left; margin: 8px 0; padding: 8px; }
-  #turnbar { display: contents; }
-
-  /* ---- 手机 / 窄屏：单列，「下一天」固定在底部 ---- */
-  @media (max-width: 900px) {
-    #app { flex-direction: column; align-items: stretch; gap: 0; padding: 6px 6px 76px; }
-    #main { display: contents; }               /* 让左栏的块和右栏一起排进单列 */
-    #side { order: 1; max-height: none; overflow: visible; }
-    #logbox { order: 2; }
-    canvas { margin-bottom: 10px; }
-    #turnbar { display: flex; gap: 8px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
-      padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: #2b2745; border-top: 3px solid #0f0d1c; }
-    #turnbar button { flex: 1; min-height: 48px; font-size: 16px; }
-    .keyhint, #main .grow { display: none; }
-    button, select { min-height: 34px; }
-    select { max-width: 100%; }
-    #market { overflow-x: auto; }
-    #log { height: 180px; }
-    #report { max-height: none; }
+  :root { --ink:#101329; --panel:#232b4b; --edge:#414c75; --text:#fff5dc; --dim:#b4c2df; --gold:#ffd36b; --mint:#80edc7; color-scheme:dark; }
+  body { margin:0; min-height:100svh; color:var(--text); background:radial-gradient(ellipse at top,#30385f,transparent 78%),#11152c; font:14px/1.55 "PingFang SC","Microsoft YaHei",sans-serif; -webkit-text-size-adjust:100%; }
+  [hidden] { display:none !important; }
+  h1,h2,h3,p { margin:0; }
+  button, select { touch-action:manipulation; cursor:pointer; font:inherit; color:inherit; border:2px solid var(--ink); border-radius:6px; background:#374568; box-shadow:inset 0 2px #ffffff14,0 2px var(--ink); min-height:40px; padding:6px 12px; }
+  button { font-weight:650; }
+  button:active:not(:disabled) { transform:translateY(2px); box-shadow:none; }
+  button:disabled { opacity:.52; cursor:default; }
+  :focus-visible { outline:3px solid #f8ac65; outline-offset:2px; }
+  .primary,button.on { color:#322136; background:var(--gold); box-shadow:inset 0 3px #ffeb9d,inset 0 -3px #ef9b4b,0 2px var(--ink); }
+  .dim { color:var(--dim); font-size:13px; }
+  .bad { color:#ff9694; }
+  .good { color:var(--mint); }
+  .gold,h3 { color:var(--gold); }
+  .box,dialog { background:var(--panel); border:3px solid var(--ink); box-shadow:inset 0 0 0 2px var(--edge),0 4px var(--ink); border-radius:10px; }
+  canvas { display:block; width:100%; height:auto; image-rendering:pixelated; }
+  #start { width:min(100%,560px); min-height:100svh; display:grid; align-content:center; margin:auto; padding:24px 14px; }
+  .cover { background:#202947; overflow:hidden; }
+  .hero { position:relative; text-align:center; }
+  .hero h1 { position:absolute; left:0; right:0; top:14%; font-size:clamp(34px,10vw,54px); font-weight:1000; letter-spacing:.05em; -webkit-text-stroke:1px currentColor; text-shadow:0 4px #8e4559,0 7px #232247,3px 5px #232247,-3px 5px #232247; }
+  #directions { padding:16px 20px 22px; }
+  #directions p { margin:0 0 16px; text-align:center; font-weight:600; }
+  #directions h3 { font-size:14px; display:flex; align-items:center; gap:10px; }
+  #directions h3::after { content:""; flex:1; height:2px; background:var(--edge); }
+  .direction { display:grid; grid-template-columns:46px 1fr auto; align-items:center; gap:12px; width:100%; margin-top:11px; text-align:left; background:#313e61; padding:12px; min-height:81px; }
+  .direction::after { content:"▶"; font-size:12px; color:var(--accent); }
+  .direction strong { color:var(--accent); font-size:17px; }
+  .direction small { float:right; font:600 13px/26px monospace; }
+  .direction .dim { display:block; margin-top:3px; font-weight:400; }
+  [data-act=load] { width:100%; margin-bottom:16px; min-height:49px; }
+  #app { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(410px,1fr); max-width:1260px; margin:auto; gap:16px; padding:16px; align-items:start; }
+  #main,#side { min-width:0; }
+  #main { display:grid; gap:12px; }
+  header, .line,.row, #turnbar { display:flex; gap:8px; align-items:center; }
+  header,.line { justify-content:space-between; }
+  header { padding:0 3px; }
+  header b { font-size:17px; }
+  header button { padding:3px 9px; min-height:34px; font-size:13px; }
+  #stats { display:grid; grid-template-columns:1.6fr repeat(3,1fr); padding:9px 5px; text-align:center; }
+  #stats span { font-size:12px; color:var(--dim); }
+  #stats span+span { border-left:1px solid var(--edge); }
+  #stats b { display:block; font:bold 19px/1.25 ui-monospace,monospace; }
+  #room { position:relative; overflow:hidden; border:3px solid var(--ink); border-radius:8px; }
+  #desks button { -webkit-tap-highlight-color:transparent; position:absolute; background:transparent; box-shadow:none; border:0; min-height:0; padding:0;
+    display:flex; justify-content:center; align-items:end; color:#3f2c47; font-size:clamp(10px,2.65vw,14px); line-height:1.1; white-space:nowrap; }
+  #desks button:focus-visible { outline-offset:-2px; }
+  #desks button span { background:#4a3051; border-radius:3px; padding:2px 4px; color:#fff4ce; max-width:100%; overflow:hidden; }
+  #desks [data-act=desk] span { background:#29355a; color:#94f7dc; }
+  #turnbar button { flex:1; font-size:16px; min-height:49px; }
+  #turnbar .primary { flex:1.3; }
+  kbd { font:12px monospace; padding-left:6px; opacity:.7; }
+  #notice { display:flex; align-items:center; gap:8px; text-align:left; padding:10px 13px; font-size:13px; min-height:48px; font-weight:500; background:#222b49; }
+  #notice::before { content:"◆"; color:var(--mint); }
+  #notice::after { content:"›"; margin-left:auto; font-size:18px; color:var(--dim); }
+  #side { display:flex; flex-direction:column; max-height:calc(100dvh - 34px); }
+  nav { display:flex; background:var(--panel); margin:5px 6px 0; border-bottom:2px solid var(--ink); }
+  nav button { flex:1; padding:0; font-size:15px; color:var(--dim); box-shadow:none; border:0; border-radius:0; background:none; min-height:48px; }
+  nav [aria-pressed=true] { color:var(--gold); box-shadow:inset 0 -4px var(--gold); background:#303957; }
+  #pages { overflow-y:auto; scrollbar-width:thin; scrollbar-color:#627097 transparent; padding:14px; }
+  h3 { font-size:16px; margin:0 0 9px; }
+  h3:not(:first-child), #pages div+div>h3:first-child { margin-top:16px; }
+  #projects:empty + #offers h3 { margin-top:0; }
+  .row { padding:11px 0; border-bottom:1px dashed var(--edge); flex-wrap:wrap; }
+  .row:last-child { border-bottom:0; }
+  .grow { flex:1; min-width:0; }
+  .job { border:2px solid #48567b; background:#2b3656; border-radius:7px; padding:11px; margin:0 0 10px; }
+  .job.sample { border-color:var(--mint); background:#213f4c; }
+  .job b { font-size:15px; }
+  .job .line { flex-wrap:wrap; }
+  #projects .line.dim { gap:4px; }
+  .job .line+.line { margin-top:7px; }
+  .job button { min-width:76px; }
+  .tag { color:var(--mint); font-size:12px; padding-right:6px; }
+  .bar { background:var(--ink); height:8px; margin:8px 0 5px; border-radius:3px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--mint); }
+  select { min-width:0; max-width:100%; padding:4px; }
+  .agent select { width:100%; }
+  .agent { padding:10px; background:#303b5d; border-radius:6px; margin:10px 0; }
+  .agent .line,.agent select { margin-top:6px; }
+  .agent .line:first-child { margin:0; }
+  #actions,#mode { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px; }
+  #actions button,#mode button { font-size:14px; padding:5px 0; }
+  #actions .dim { grid-column:1 / -1; }
+  #autos label { display:flex; align-items:center; gap:8px; min-height:40px; cursor:pointer; }
+  input { accent-color:var(--mint); width:19px; height:19px; }
+  table { width:100%; font-size:12px; text-align:right; border-collapse:collapse; }
+  td,th { padding:6px 2px; border-bottom:1px solid var(--edge); }
+  td:first-child,th:first-child { text-align:left; }
+  #log div,#report div { padding:5px 0; border-bottom:1px dashed var(--edge); }
+  #log { font-size:13px; }
+  #finance { margin-bottom:14px; }
+  #market { overflow-x:auto; }
+  #finance svg { width:100%; height:65px; display:block; margin:6px 0; background:#1b223d; border-radius:6px; }
+  .receipt { padding:12px 14px; color:#2a2841; background:#fff0cb; border-block:3px dashed #c9ab83; margin:14px 0; }
+  .receipt .line:last-child { font-size:18px; color:#146757; border-top:1px dashed #a08776; padding-top:6px; margin-top:6px; }
+  dialog { width:min(440px,94vw); max-height:88dvh; padding:21px; color:var(--text); }
+  dialog::backdrop { background:#0c1029c9; }
+  dialog h2 { color:var(--gold); font-size:21px; }
+  dialog p { margin:12px 0; font-size:15px; }
+  dialog button { width:100%; min-height:45px; margin-top:9px; }
+  .card { text-align:left; }
+  @media (hover:hover) {
+    button:hover:not(:disabled) { filter:brightness(1.12); }
+    #desks button:hover { outline:2px solid var(--gold); outline-offset:-2px; }
+  }
+  @media (max-width:900px) {
+    #app { display:block; max-width:560px; padding:8px 9px calc(87px + env(safe-area-inset-bottom)); }
+    #main { gap:8px; }
+    #stats b { font-size:clamp(13px,3.95vw,17px); }
+    #stats { padding:7px 0; }
+    #room { width:min(100%,52svh); margin:auto; }
+    #side { margin-top:9px; max-height:none; }
+    #pages { padding:10px; overflow:visible; }
+    nav { position:sticky; top:0; z-index:1; }
+    nav button { min-height:42px; font-size:14px; }
+    #turnbar { position:fixed; bottom:0; left:0; right:0; z-index:2; margin:auto; max-width:560px; padding:9px 10px calc(12px + env(safe-area-inset-bottom)); background:#181d36; border-top:2px solid var(--edge); }
+    kbd { display:none; }
+    #notice { min-height:42px; padding:6px 10px; }
+    #start { padding:clamp(10px,4vh,40px) 10px 16px; }
+    #directions { padding:14px; }
+    .direction { grid-template-columns:38px 1fr auto; padding:10px; gap:9px; }
+    .direction strong { font-size:15px; }
+    .job { padding:9px; }
+    .job b { font-size:14px; }
+    html { scroll-padding:48px 0 calc(82px + env(safe-area-inset-bottom)); }
+  }
+  @media (max-width:360px) {
+    #stats b { font-size:13px; }
+    .direction { grid-template-columns:31px 1fr auto; gap:6px; padding:9px 7px; }
+    .direction small { font-size:11px; }
+    .dim { font-size:12px; }
+    #directions p { font-size:13px; }
+  }
+  @media (max-width:900px) and (max-height:700px) {
+    #main { gap:5px; }
+    #start { padding:8px; }
+    #room { width:min(100%,max(245px,48svh)); }
+    #stats { padding:4px 0; }
+    #side { margin-top:5px; }
+    #pages { padding:7px 9px; }
+    #projects:empty + #offers h3 { display:none; }
+    .direction { min-height:68px; }
+    #desks button { font-size:10px; }
+    #desks button span { padding:1px 2px; }
+    #notice { min-height:34px; padding:2px 7px; font-size:12px; }
+    .job { padding:7px; }
+    #turnbar { padding:5px 8px calc(8px + env(safe-area-inset-bottom)); }
+    #turnbar button { min-height:44px; }
   }
 </style>
 </head>
 <body>
-<div id="app">
+<main id="start">
+  <div class="cover box">
+    <div class="hero"><canvas id="sky" width="320" height="142" aria-hidden="true"></canvas><h1>一人公司<span class="gold">物语</span></h1></div>
+    <div id="directions"></div>
+  </div>
+</main>
+<main id="app" hidden>
   <div id="main">
+    <header><b id="company"></b><span id="date" class="gold"></span><button data-act="home">存档返回</button></header>
     <div class="box" id="stats"></div>
-    <canvas id="cv" width="960" height="540"></canvas>
-    <div class="box" style="margin-top:10px">
-      <div class="row" style="border:0">
-        <span id="turnbar">
-          <button id="next" data-act="next" class="big">下一天 ▶</button>
-          <button id="fast" data-act="fast" title="一直推进，直到有交付/事件/快讯/agent 闲下来/现金告急，最多 30 天">⏩ 推进到有事发生</button>
-        </span>
-        <span class="dim keyhint">空格 / F</span>
-        <span class="grow"></span>
-        token 模式 <span id="mode"></span>
-      </div>
-      <div class="row" style="border:0">👤 你今天要做：<span id="actions"></span></div>
-      <div class="row" style="border:0">🤖 自动化：<span id="autos"></span></div>
+    <div id="room">
+      <canvas id="cv" width="960" height="540" aria-label="像素办公室"></canvas>
+      <div id="desks"></div>
     </div>
-    <div class="box"><h3>📋 日报</h3><div id="report"></div></div>
-    <div class="box" id="logbox"><h3>公司日志</h3><div id="log"></div></div>
+    <button id="notice" data-act="page" data-v="diary" aria-live="polite"></button>
+    <div id="turnbar">
+      <button id="next" class="primary" data-act="next">下一天 ▶ <kbd>空格</kbd></button>
+      <button id="fast" data-act="fast" title="连续推进，遇到交付、事件、模型快讯或现金告急时停止，最多 30 天">快进 ▶▶ <kbd>F</kbd></button>
+    </div>
   </div>
-  <div id="side">
-    <div class="box" id="agents"></div>
-    <div class="box" id="projects"></div>
-    <div class="box" id="offers"></div>
-    <div class="box" id="market"></div>
-    <div class="box" id="upgrades"></div>
+  <div id="side" class="box">
+    <nav aria-label="经营菜单">
+      <button data-act="page" data-v="orders" aria-pressed="true">订单</button>
+      <button data-act="page" data-v="team">团队</button>
+      <button data-act="page" data-v="operate">经营</button>
+      <button data-act="page" data-v="tech">升级</button>
+      <button data-act="page" data-v="diary">日记</button>
+    </nav>
+    <div id="pages">
+      <section id="orders"><div id="projects"></div><div id="offers"></div></section>
+      <section id="team" hidden><div id="agents"></div><div id="market"></div></section>
+      <section id="operate" hidden>
+        <h3>今天做什么</h3><div id="actions"></div>
+        <h3>算力模式</h3><div id="mode"></div>
+        <div class="dim" id="rate"></div>
+        <h3>自动化</h3><div id="autos"></div>
+      </section>
+      <section id="tech" hidden><div id="upgrades"></div></section>
+      <section id="diary" hidden>
+        <div id="finance"></div><h3>今日日报</h3><div id="report"></div>
+        <h3>创业日记</h3><div id="log"></div>
+      </section>
+    </div>
   </div>
-</div>
-<div id="modal"><div class="box" id="modalBody"></div></div>
+</main>
+<dialog id="modal"></dialog>
 <script src="data.js"></script>
 <script src="sim.js"></script>
 <script src="game.js"></script>
