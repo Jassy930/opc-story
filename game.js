@@ -162,6 +162,7 @@ function renderPanel() {
 function modal(html) {
   $('modal').innerHTML = html;
   $('modal').showModal();
+  $('modal').scrollTop = 0;
 }
 $('modal').addEventListener('cancel', e => e.preventDefault());
 
@@ -196,6 +197,80 @@ function enterGame(state) {
   save();
 }
 
+// 创业纪念卡在本机生成，保存时无需联网。
+function drawCard() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1440;
+  const c = canvas.getContext('2d'), sky = $('sky');
+  const ink = '#231c41', gold = '#ffda83', light = '#fff6df', mint = '#8ef5d7';
+  function box(x,y,w,h,color) {
+    c.fillStyle = color;
+    c.fillRect(x,y,w,h);
+  }
+  function label(t,x,y,size,color = light,max = 960) {
+    c.font = `bold ${size}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    c.fillStyle = color;
+    c.textAlign = 'center';
+    c.fillText(t,x,y,max);
+  }
+  box(0,0,1080,1440,ink);
+  if (sky.naturalWidth && !sky.src.startsWith('file:')) {
+    c.drawImage(sky,0,0,1080,608);
+  } else {
+    // 直接双击源码页面时，本地文件图片会阻止画布导出。
+    const sunset = c.createLinearGradient(0,0,0,528);
+    sunset.addColorStop(0,'#724f9f');
+    sunset.addColorStop(.65,'#fd8396');
+    sunset.addColorStop(1,gold);
+    box(0,0,1080,608,sunset);
+    for (let y=-80;y<=80;y+=8) {
+      const half = 8 * Math.round(Math.sqrt(6400-y*y)/8);
+      box(540-half,346+y,2*half,8,'#fff2a4');
+    }
+    for (let i=0;i<23;i++) {
+      const top = 432 - (i*7%11)*18 + (Math.abs(i-11)<3 ? 100 : 0);
+      box(i*48,top,50,608-top,i%2 ? '#633c78' : '#493261');
+      for (let j=top+8;j<570;j+=32) box(i*48+10,j,10,12,gold);
+    }
+  }
+  const shade = c.createLinearGradient(0,460,0,608);
+  shade.addColorStop(0,'#231c4100');
+  shade.addColorStop(1,ink);
+  box(0,460,1080,148,shade);
+  c.shadowColor = '#572940';
+  c.shadowOffsetY = 7;
+  label('一人公司物语',540,185,90);
+  c.shadowOffsetY = 0;
+  const dir = SIM.D.directions.find(d => d.id === G.dir);
+  const titles = {win:'百万星币达成',lose:'关灯前的最后一晚',sold:'今天，交出了钥匙',hired:'明天回大厂报到'};
+  label(`${dir.name}    ✦    ${offices[officeLevel()].name}`,540,658,40,mint);
+  label(titles[G.over] || `创业第 ${G.day} 天`,540,776,78,gold);
+  box(76,842,928,236,'#393054');
+  const stats = [['经营天数',G.day],['交付订单',G.delivered],['团队人数',G.agents.length],['声誉',G.rep]];
+  stats.forEach(([t,n],i) => {
+    const x = 192 + i*232;
+    label(t,x,925,35,'#d5cdee');
+    label(n,x,1025,66,light,198);
+    if (i) box(x-116,894,3,135,'#62537a');
+  });
+  label(G.over === 'sold' ? `收购价　${money(G.soldFor)}` : `星币余额　${money(G.cash)}`,540,1193,56,gold);
+  const first = G.milestones?.find(m => m.id === 'firstPay');
+  label(first ? `第 ${first.day} 天，第一张结算单贴上了墙。` : '从一间小阁楼开始，写下自己的故事。',540,1282,36);
+  label('✦　创 业 纪 念 卡　✦',540,1380,32,'#bcaadb');
+  return canvas.toDataURL('image/png');
+}
+
+function showCard() {
+  const image = drawCard();
+  const recap = G.over ? $('modal').innerHTML : null;
+  modal(`<img id="souvenir" src="${image}" alt="创业纪念卡，第 ${G.day} 天，共交付 ${G.delivered} 单">
+    <a class="primary" id="download" download="一人公司物语-第${G.day}天.png">保存纪念卡 · PNG</a>
+    <button id="backToGame">${G.over ? '返回结局' : '返回日记'}</button>`);
+  $('download').href = image;
+  $('backToGame').onclick = () => recap ? modal(recap) : $('modal').close();
+}
+
 function showPopups() {
   if (!G.popups.length) return;
   const letter = G.report?.samplePassed && !G.over && SIM.D.directions.find(d => d.id === G.dir).letter;
@@ -214,7 +289,7 @@ function showPopups() {
       ? `<p class="dim">共经营 ${G.day} 天，声誉 ${G.rep}，团队 ${G.agents.length} 个 agent。<br>` +
         `交付 ${G.delivered} 单，逾期 ${G.failed} 单。累计项目收入 ${money(G.total.income)}，烧掉 token ${money(G.total.token)}，固定开销 ${money(G.total.fixed)}。</p>` +
         `<h3>你的创业历程</h3><p class="dim">D0 辞职创业 → ` + G.milestones.map(m => `D${m.day} ${SIM.D.milestones.find(x => x.id === m.id).title}`).join(' → ') +
-        ` → D${G.day} ${{ win: '资金破百万', lose: '破产', sold: '公司被收购', hired: '去大厂打工' }[G.over]}</p><button data-act="restart">再来一局</button>`
+        ` → D${G.day} ${{ win: '资金破百万', lose: '破产', sold: '公司被收购', hired: '去大厂打工' }[G.over]}</p><button class="primary" data-act="souvenir">查看结局纪念卡</button><button data-act="restart">再来一局</button>`
       : '<button class="primary" data-act="close">继续经营</button>'));
 }
 
@@ -258,6 +333,7 @@ document.addEventListener('click', e => {
       if (document.querySelector('[data-act=load]') && !confirm('新开公司会覆盖上局存档，确定开始吗？')) return;
       enterGame(SIM.newGame(b.dataset.id)); return;
     case 'load': enterGame(JSON.parse(localStorage.getItem(SAVE_KEY))); return;
+    case 'souvenir': showCard(); return;
     case 'home': save(); showStart(); return;
     case 'restart': $('modal').close(); showStart(); return;
     case 'close': $('modal').close(); showPending(); return;
