@@ -33,7 +33,7 @@ const DATA = {
       names: ['奶茶店智能客服', '电商售后机器人', '医院导诊助手', '银行 FAQ 机器人', '酒店预订助手', '驾校咨询机器人'] },
   },
 
-  // price: ¥ / 百万 token；power: 每天产出；quality: 交付质量 0~1
+  // price: ✦ / 百万 token；power: 每天产出；quality: 交付质量 0~1
   // release / retire: 第几天发布 / 下线（0 = 开局就有）
   models: [
     { id: 'gpt4m', name: 'GePeTo-4o mini', vendor: 'OpenEye', color: '#7bd389', price: 4, power: 1.0, quality: 0.55, release: 0, retire: 75 },
@@ -76,7 +76,7 @@ const DATA = {
   flavor: [
     // 行业动态
     '🗞️ 某大厂宣布全员学 AI，不学的年终奖减半。',
-    '🗞️ 即刻上又有人晒出「一人公司月入 10 万」，评论区一半在问怎么做，一半在说是假的。',
+    '🗞️ 即刻上又有人晒出「一人公司交付百单」，评论区一半在问怎么做，一半在说是假的。',
     '🗞️ {newest} 的评测榜单刷屏了，每家都说自己第一。',
     '🗞️ 有人统计：今年平均每天发布 1.3 个大模型。',
     '🗞️ 某 AI 硬件发布会演示翻车，主持人说「这是彩排时的录像」。',
@@ -131,7 +131,7 @@ const DATA = {
   // ---- 创业日记：一次性里程碑。popup: 是否弹窗；text 可以是函数 ----
   milestones: [
     { id: 'firstPay', title: '第一笔收入', popup: true, cond: s => s.delivered >= 1,
-      text: '第一笔收入到账了。你盯着银行 App 的通知看了好一会儿，截图发给了妈妈。她回了一个大拇指，又补了一句：「是正经钱吧？」' },
+      text: '第一笔收入到账了。你盯着公司的第一张结算单看了好一会儿，截图发给了妈妈。她回了一个大拇指，又补了一句：「那你今天还加班吗？」' },
     { id: 'firstClient', title: '街坊来信', cond: s => s.report?.samplePassed,
       text: s => DATA.directions.find(d => d.id === s.dir).letter },
     { id: 'firstFail', title: '第一次逾期', cond: s => s.failed >= 1,

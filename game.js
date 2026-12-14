@@ -1,7 +1,6 @@
 // 表现层：像素办公室、经营菜单与存档。
 // 注意：浏览器里三个脚本共享全局作用域，别在这里重复声明 sim.js 的顶层名字。
 const $ = id => document.getElementById(id);
-const money = n => '¥' + Math.round(n).toLocaleString();
 const TYPE_COLOR = { code: '#8acfff', content: '#ffaccb', service: '#93edbc' };
 const SAVE_KEY = "opc-save";
 let G = null, lastRun = null;
@@ -54,7 +53,7 @@ function renderPanel() {
   $('company').textContent = dir.name;
   $('date').textContent = `第 ${G.day} 天`;
   $('stats').innerHTML = [
-    `公司资金<b class="${G.cash < 10000 ? 'bad' : 'gold'}">${money(G.cash)}</b>`,
+    `星币余额<b class="${G.cash < 10000 ? 'bad' : 'gold'}">${money(G.cash)}</b>`,
     `声誉<b>${G.rep}</b>`,
     `精力<b class="${G.energy < SIM.TIRED ? 'bad' : 'good'}">${G.energy}</b>`,
     `今日算力费<b>${money(G.report?.token || 0)}</b>`,
@@ -147,7 +146,7 @@ function renderPanel() {
   }).join('') + '<div class="dim">按当前全队单独接单估算，未计排队、升级和突发事件。红色表示有亏损、延期或质量不足的风险。</div>' : '<p class="dim">暂时没有新订单，可以去「经营」跑客户。</p>');
 
   $('market').innerHTML = `<h3>模型市场</h3><table>
-    <tr class="dim"><th>模型</th><th>厂商</th><th>¥/百万token</th><th>产出</th><th>质量</th></tr>` +
+    <tr class="dim"><th>模型</th><th>厂商</th><th>星币/百万词元</th><th>产出</th><th>质量</th></tr>` +
     G.models.map(m => `<tr><td style="color:${m.color}">■ ${m.name}</td><td>${m.vendor}</td><td>${+SIM.priceOf(G, m).toFixed(1)}${m.discountUntil >= G.day ? ' <span class="good">套餐5折</span>' : ''}</td><td>${m.power}</td><td>${Math.round(m.quality * 100)}%</td></tr>`).join('') +
     `</table><div class="dim">换模型需付迁移费 ${money(SIM.SWITCH_FEE)}。老模型会下线，新模型会不定期发布。</div>`;
 
@@ -172,7 +171,7 @@ function showStart() {
   $('start').hidden = false;
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch {}
-  $('directions').innerHTML = '<p>带着 AI 员工，赚到第一个 <b class="gold">100 万</b>。</p>' +
+  $('directions').innerHTML = '<p>带着 AI 员工，攒下 <b class="gold">100 万星币 ✦</b></p>' +
     (saved?.v === SIM.SAVE_V && !saved.over ?
       `<button class="primary" data-act="load">▶ 继续上局　 第 ${saved.day} 天 · ${money(saved.cash)}</button>` : '') +
     '<h3>选个方向，开始创业</h3>' + SIM.D.directions.map(d =>
@@ -201,7 +200,7 @@ function showPopups() {
   if (!G.popups.length) return;
   const letter = G.report?.samplePassed && !G.over && SIM.D.directions.find(d => d.id === G.dir).letter;
   const texts = G.popups.splice(0);
-  const title = { win: '🏆 胜利', lose: '💸 破产', sold: '🤝 收购结局', hired: '💼 打工人结局' }[G.over]
+  const title = { win: '🏆 胜利', lose: '📉 破产', sold: '🤝 收购结局', hired: '💼 打工人结局' }[G.over]
     || (texts.every(t => t.startsWith('📖')) ? `📖 创业日记 · 第 ${G.day} 天` : '📢 新消息');
   const firstPay = !G.over && G.report && G.milestones.some(m => m.id === 'firstPay' && m.day === G.day);
   modal(`<h2>${title}</h2>` +
@@ -215,7 +214,7 @@ function showPopups() {
       ? `<p class="dim">共经营 ${G.day} 天，声誉 ${G.rep}，团队 ${G.agents.length} 个 agent。<br>` +
         `交付 ${G.delivered} 单，逾期 ${G.failed} 单。累计项目收入 ${money(G.total.income)}，烧掉 token ${money(G.total.token)}，固定开销 ${money(G.total.fixed)}。</p>` +
         `<h3>你的创业历程</h3><p class="dim">D0 辞职创业 → ` + G.milestones.map(m => `D${m.day} ${SIM.D.milestones.find(x => x.id === m.id).title}`).join(' → ') +
-        ` → D${G.day} ${{ win: '现金破百万', lose: '破产', sold: '公司被收购', hired: '去大厂打工' }[G.over]}</p><button data-act="restart">再来一局</button>`
+        ` → D${G.day} ${{ win: '资金破百万', lose: '破产', sold: '公司被收购', hired: '去大厂打工' }[G.over]}</p><button data-act="restart">再来一局</button>`
       : '<button class="primary" data-act="close">继续经营</button>'));
 }
 
