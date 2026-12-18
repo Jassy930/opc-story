@@ -172,6 +172,7 @@ function modal(html) {
   $('modal').scrollTop = 0;
 }
 $('modal').addEventListener('cancel', e => e.preventDefault());
+$('intro').onclick = () => $('tutorial').showModal();
 
 function showStart() {
   G = null;

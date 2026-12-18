@@ -37,7 +37,7 @@
   .gold,b { color:var(--gold) }
   .go { background:var(--gold); color:#302036; border-color:#ffdf94; box-shadow:0 3px #b77258 }
   .full { width:100%; margin-top:16px }
-  .language { position:fixed; top:16px; right:16px; z-index:2; min-height:38px; padding:7px 11px; background:#19162ecc; border-color:#76537b; font-size:13px }
+  .language { display:block; margin:0 0 8px auto; min-height:40px; padding:7px 13px; background:#19162ecc; border-color:#76537b; font-size:14px }
   label { display:block; padding:12px 0; cursor:pointer }
   input { width:18px; height:18px; margin:0 6px 0 0; vertical-align:-4px; accent-color:var(--mint) }
   progress { display:block; width:100%; accent-color:var(--mint) }
@@ -78,7 +78,7 @@
   const copy = {
     en: {
       switchTo: '中文',
-      footer: 'First Contract &nbsp;·&nbsp; A one-job demo &nbsp;·&nbsp; Progress lasts until you close or refresh this page.',
+      footer: 'Practice lasts one contract. It won’t affect your full game save.',
       firstContract: 'First Contract',
       neighborhood: 'The neighborhood',
       pickClient: 'Pick your first client',
@@ -86,7 +86,7 @@
       attic: 'One attic. One AI employee. One week.',
       sunsetAttic: 'Sunset Attic',
       days: 'days',
-      day: 'Day',
+      day: n => 'Day ' + n,
       delivered: 'Delivered',
       baseFee: 'Base fee',
       targetQuality: 'Target quality',
@@ -110,7 +110,7 @@
     },
     zh: {
       switchTo: 'English',
-      footer: '第一笔订单&nbsp;·&nbsp;一单试玩版&nbsp;·&nbsp;关闭或刷新页面后，当前进度会消失。',
+      footer: '练习只玩一单，刷新后重开。完整游戏的存档不受影响。',
       firstContract: '第一笔订单',
       neighborhood: '街坊订单',
       pickClient: '选择你的第一位客户',
@@ -118,7 +118,7 @@
       attic: '一间阁楼。一名 AI 员工。一周时间。',
       sunsetAttic: '落日阁楼',
       days: '天',
-      day: '第',
+      day: n => '第 ' + n + ' 天',
       delivered: '已交付',
       baseFee: '基础报酬',
       targetQuality: '质量要求',
@@ -135,8 +135,8 @@
       payment: '你的首笔回款',
       clientPayment: '客户付款',
       computingBill: '算力账单',
-      kept: '你留下',
-      tryAnother: '再接一单 ↻',
+      kept: '扣除算力费后',
+      tryAnother: '重新练习 ↻',
       mom: '你把第一笔回款发给妈妈。她点了个赞，然后问：“所以……你又要加班到很晚吗？”',
       oneDay: '天',
     },
@@ -155,7 +155,8 @@
   function updateLanguageControl() {
     language.textContent = t('switchTo');
     language.setAttribute('aria-label', lang === 'zh' ? '切换到英文' : 'Switch to Chinese');
-    footer.innerHTML = t('footer');
+    footer.textContent = t('footer');
+    document.title = lang === 'zh' ? '一人公司物语 · 第一笔订单' : 'Solo Startup Story · First Contract';
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   }
   function renderCurrent() {
@@ -206,12 +207,11 @@
     const review = panel.querySelector('input'), buttons = panel.querySelectorAll('[data-mode]');
     const project = game.projects[0];
     function update() {
-      document.getElementById('where').textContent = lang === 'zh'
-        ? `${t('day')} ${game.day}   ·   ${coins(game.cash)}   ·   精力 ${game.energy}`
-        : `${t('day')} ${game.day}   ·   ${coins(game.cash)}   ·   Energy ${game.energy}`;
+      const day = t('day')(game.day);
+      document.getElementById('where').textContent = `${day} · ${coins(game.cash)} · ${lang === 'zh' ? '精力' : 'Energy'} ${game.energy}`;
       if (game.delivered) {
         const {income,token} = game.total;
-        panel.innerHTML = `<div class="tag">${t('day')} ${game.day} · ${t('delivered')}</div><h2>${t('payment')}</h2>
+        panel.innerHTML = `<div class="tag">${day} · ${t('delivered')}</div><h2>${t('payment')}</h2>
           <aside>${row(t('clientPayment'), coins(income))}${row(t('computingBill'), '−' + coins(token))}${row(t('kept'), coins(income-token))}</aside>
           <div class="tag">${shop}</div><blockquote>${letter}</blockquote>
           <p>${t('mom')}</p>
