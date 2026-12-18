@@ -150,7 +150,8 @@ module.exports = function play(api, S, sidebar) {
   }
 
   function start() {
-    const room = bottom - top;
+    // 微信启动页由宿主展示忠告，抖音在选方向和继续游戏前展示。
+    const room = bottom - top - (sidebar ? 88 : 0);
     const compact = room < (saved ? 575 : 515);
     const row = compact ? 65 : 81;
     const space = 3 * (row + 9) + (saved ? 55 : 0) + (compact ? 28 : 40);
@@ -206,6 +207,15 @@ module.exports = function play(api, S, sidebar) {
       });
       y += row + 9;
     });
+    if (sidebar) {
+      box(10, bottom - 88, 340, 88, panel, 10);
+      text('健康游戏忠告', 67, bottom - 44, 15, gold, 'center', 106, true);
+      box(123, bottom - 74, 1, 60, '#635878', 0);
+      text('抵制不良游戏，拒绝盗版游戏。', 140, bottom - 74, 14);
+      text('注意自我保护，谨防受骗上当。', 140, bottom - 54, 14);
+      text('适度游戏益脑，沉迷游戏伤身。', 140, bottom - 34, 14);
+      text('合理安排时间，享受健康生活。', 140, bottom - 14, 14);
+    }
   }
 
   function office(y, h) {

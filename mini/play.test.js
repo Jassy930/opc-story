@@ -117,6 +117,24 @@ test('试单无人可做时提示招募，不能引导快进', () => {
   expect(p.has('点空工位招募')).toBe(true);
   expect(p.has('试单进行中')).toBe(false);
 });
+test('抖音短屏开局和续玩都能完整看到忠告，不遮挡第三张试单', () => {
+  expect(device('wx').has('健康游戏忠告')).toBe(false);
+  for (const saved of [null, S.newGame('code')]) {
+    const p = device('tt', saved, false);
+    p.api.getSystemInfoSync = () => ({
+      windowWidth: 360, windowHeight: 600, statusBarHeight: 44, safeArea: { top: 44, bottom: 566 },
+    });
+    p.events.show({});
+    const lines = p.labels.filter(l => l.t.endsWith('。'));
+    expect(lines.map(l => l.t).join('')).toBe(
+      '抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。',
+    );
+    expect(p.has('健康游戏忠告')).toBe(true);
+    expect(p.labels.filter(l => l.t.startsWith('首单 ·')).at(-1).y + 18).toBeLessThan(lines[0].y - 14);
+    expect(lines.at(-1).y + 7).toBeLessThan(566);
+    expect(p.has('继续上局')).toBe(!!saved);
+  }
+});
 test('抖音仅从首页侧边栏返回可领奖，普通唤起清除来源，不重复领奖', () => {
   expect(device('wx').has('星标工牌')).toBe(false);
   const off = device('tt', null, false);
