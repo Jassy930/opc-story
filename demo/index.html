@@ -37,6 +37,7 @@
   .gold,b { color:var(--gold) }
   .go { background:var(--gold); color:#302036; border-color:#ffdf94; box-shadow:0 3px #b77258 }
   .full { width:100%; margin-top:16px }
+  .language { position:fixed; top:16px; right:16px; z-index:2; min-height:38px; padding:7px 11px; background:#19162ecc; border-color:#76537b; font-size:13px }
   label { display:block; padding:12px 0; cursor:pointer }
   input { width:18px; height:18px; margin:0 6px 0 0; vertical-align:-4px; accent-color:var(--mint) }
   progress { display:block; width:100%; accent-color:var(--mint) }
@@ -59,59 +60,162 @@
   }
 </style>
 <main>
+  <button id="language" class="language" type="button"></button>
   <article>
     <header id="art"></header>
     <section id="panel" aria-live="polite"></section>
   </article>
-  <footer>First Contract &nbsp;·&nbsp; A one-job demo &nbsp;·&nbsp; Progress lasts until you close or refresh this page.</footer>
+  <footer id="footer"></footer>
 </main>
 <script src="../data.js"></script>
 <script src="../sim.js"></script>
 <script>
   const art = document.getElementById('art'), panel = document.getElementById('panel');
-  const clients = {
-    code: ['Corner Café', 'Build a mobile ordering page.', 'The first order is an iced latte, light on ice. The note reads, “For the programmer upstairs. This one’s on me.”', '#9bd9ff'],
-    content: ['Secondhand Books', 'Write the opening-day sign.', 'The owner sends a photo. A kid is clutching a stack of comics under your sign. “Give an old story a new home.”', '#ffabc7'],
-    service: ['Flower Shop', 'Set up automatic replies.', 'Your bot took an order at 3 a.m. The florist slept through the night and still had time to wrap a bouquet for a proposal.', '#91efcf'],
+  const language = document.getElementById('language'), footer = document.getElementById('footer');
+  const supportedLanguages = ['en', 'zh'];
+  const browserLanguage = (navigator.language || '').toLowerCase();
+  let lang = browserLanguage.startsWith('zh') ? 'zh' : 'en';
+  const copy = {
+    en: {
+      switchTo: '中文',
+      footer: 'First Contract &nbsp;·&nbsp; A one-job demo &nbsp;·&nbsp; Progress lasts until you close or refresh this page.',
+      firstContract: 'First Contract',
+      neighborhood: 'The neighborhood',
+      pickClient: 'Pick your first client',
+      intro: 'Three shops need a hand. Take a job and see what’s left after the computing bill.',
+      attic: 'One attic. One AI employee. One week.',
+      sunsetAttic: 'Sunset Attic',
+      days: 'days',
+      day: 'Day',
+      delivered: 'Delivered',
+      baseFee: 'Base fee',
+      targetQuality: 'Target quality',
+      bonus: 'Better work earns a bonus of up to 15%.',
+      computingMode: 'Computing mode',
+      review: 'Review the work yourself',
+      reviewHint: '+10 quality points for 20 energy each day.',
+      workCompleted: 'Work completed',
+      nextDay: 'Next day',
+      finishJob: 'Finish job ›',
+      estimatedTime: 'Estimated time to finish',
+      computingPerDay: 'Computing per day',
+      todaysQuality: 'Today’s quality',
+      payment: 'Your first payment',
+      clientPayment: 'Client payment',
+      computingBill: 'Computing bill',
+      kept: 'You kept',
+      tryAnother: 'Try another contract ↻',
+      mom: 'You text Mom your first receipt. A thumbs-up. Then, “So… are you working late again?”',
+      oneDay: 'day',
+    },
+    zh: {
+      switchTo: 'English',
+      footer: '第一笔订单&nbsp;·&nbsp;一单试玩版&nbsp;·&nbsp;关闭或刷新页面后，当前进度会消失。',
+      firstContract: '第一笔订单',
+      neighborhood: '街坊订单',
+      pickClient: '选择你的第一位客户',
+      intro: '三家小店需要帮忙。接下一单，看看扣掉算力账单后还能留下多少。',
+      attic: '一间阁楼。一名 AI 员工。一周时间。',
+      sunsetAttic: '落日阁楼',
+      days: '天',
+      day: '第',
+      delivered: '已交付',
+      baseFee: '基础报酬',
+      targetQuality: '质量要求',
+      bonus: '做得越好，最多可获得 15% 奖金。',
+      computingMode: '算力模式',
+      review: '亲自审核工作',
+      reviewHint: '每天消耗 20 点精力，质量提高 10 个百分点。',
+      workCompleted: '工作进度',
+      nextDay: '下一天',
+      finishJob: '完成订单 ›',
+      estimatedTime: '预计完成时间',
+      computingPerDay: '每日算力费',
+      todaysQuality: '今日质量',
+      payment: '你的首笔回款',
+      clientPayment: '客户付款',
+      computingBill: '算力账单',
+      kept: '你留下',
+      tryAnother: '再接一单 ↻',
+      mom: '你把第一笔回款发给妈妈。她点了个赞，然后问：“所以……你又要加班到很晚吗？”',
+      oneDay: '天',
+    },
   };
-  const modes = { eco: 'Eco', normal: 'Standard', turbo: 'Turbo' };
-  const coins = n => '✦ ' + Math.round(n).toLocaleString('en-US');
+  const t = key => copy[lang][key];
+  const clients = {
+    code: { shop: ['Corner Café', '街角咖啡馆'], task: ['Build a mobile ordering page.', '做一个手机点单页。'], letter: ['The first order is an iced latte, light on ice. The note reads, “For the programmer upstairs. This one’s on me.”', '第一单是少冰拿铁。留言写着：“给楼上那位程序员，这杯我请。”'], color: '#9bd9ff' },
+    content: { shop: ['Secondhand Books', '旧书店'], task: ['Write the opening-day sign.', '写一张开业招牌。'], letter: ['The owner sends a photo. A kid is clutching a stack of comics under your sign. “Give an old story a new home.”', '店主发来一张照片。一个孩子抱着一摞漫画，站在你的招牌下。“让老故事有个新家。”'], color: '#ffabc7' },
+    service: { shop: ['Flower Shop', '花店'], task: ['Set up automatic replies.', '设置自动回复。'], letter: ['Your bot took an order at 3 a.m. The florist slept through the night and still had time to wrap a bouquet for a proposal.', '你的机器人凌晨三点接下了一单。花店老板睡了个好觉，还赶得上为求婚包好花束。'], color: '#91efcf' },
+  };
+  const modes = { eco: ['Eco', '省钱'], normal: ['Standard', '标准'], turbo: ['Turbo', '深度思考'] };
+  const coins = n => '✦ ' + Math.round(n).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US');
   const row = (label, value) => '<div class="row"><span>' + label + '</span><strong>' + value + '</strong></div>';
+  const state = { screen: 'start', id: null, game: null, job: null, review: false };
+  function clientText(id, field) { return clients[id][field][lang === 'zh' ? 1 : 0]; }
+  function updateLanguageControl() {
+    language.textContent = t('switchTo');
+    language.setAttribute('aria-label', lang === 'zh' ? '切换到英文' : 'Switch to Chinese');
+    footer.innerHTML = t('footer');
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  }
+  function renderCurrent() {
+    updateLanguageControl();
+    if (state.screen === 'work') renderWork(); else start();
+  }
+  language.onclick = () => {
+    lang = supportedLanguages[(supportedLanguages.indexOf(lang) + 1) % supportedLanguages.length];
+    renderCurrent();
+  };
   function start() {
+    state.screen = 'start';
     art.className = '';
-    art.innerHTML = '<div class="tag">✦ &nbsp; First Contract &nbsp; ✦</div><h1>Solo Startup <em>Story</em></h1><div id="where">One attic. One AI employee. One week.</div>';
-    panel.innerHTML = '<div class="tag">The neighborhood</div><h2>Pick your first client</h2><p>Three shops need a hand. Take a job and see what’s left after the computing bill.</p>' +
-      Object.entries(clients).map(([id, [shop, task, , color]]) =>
-        `<button class="client" data-id="${id}" style="--accent:${color}"><i class="${id}"></i><span>${shop}<small>${task}</small></span></button>`).join('');
+    art.innerHTML = `<div class="tag">✦ &nbsp; ${t('firstContract')} &nbsp; ✦</div><h1>${lang === 'zh' ? '一人公司<em>物语</em>' : 'Solo Startup <em>Story</em>'}</h1><div id="where">${t('attic')}</div>`;
+    panel.innerHTML = `<div class="tag">${t('neighborhood')}</div><h2>${t('pickClient')}</h2><p>${t('intro')}</p>` +
+      Object.keys(clients).map(id =>
+        `<button class="client" data-id="${id}" style="--accent:${clients[id].color}"><i class="${id}"></i><span>${clientText(id, 'shop')}<small>${clientText(id, 'task')}</small></span></button>`).join('');
     for (const btn of panel.querySelectorAll('button')) btn.onclick = () => work(btn.dataset.id);
   }
   function work(id) {
-    // 序章只演示首单，固定随机数让玩家能直接比较不同算力方案。
+    if (state.screen !== 'work' || state.id !== id) {
+      // 序章只演示首单，固定随机数让玩家能直接比较不同算力方案。
+      const quiet = () => 0.85;
+      const game = SIM.newGame(id, quiet), job = game.offers[0];
+      SIM.accept(game, job.id);
+      state.screen = 'work';
+      state.id = id;
+      state.game = game;
+      state.job = job;
+      state.review = false;
+    }
+    renderWork();
+  }
+  function renderWork() {
+    const id = state.id, game = state.game, job = state.job;
     const quiet = () => 0.85;
-    const game = SIM.newGame(id, quiet), job = game.offers[0];
-    const [shop, task, letter] = clients[id];
-    SIM.accept(game, job.id);
+    const shop = clientText(id, 'shop'), task = clientText(id, 'task'), letter = clientText(id, 'letter');
     art.className = 'play';
-    art.innerHTML = `<div class="tag">✦ &nbsp; Sunset Attic &nbsp; ✦</div><i class="${id}"></i><i></i><div id="where"></div>`;
-    panel.innerHTML = `<div class="tag">${shop} · ${job.days} days</div><h2>${task}</h2>
-      <p>Base fee <b>${coins(job.reward)}</b> · Target quality ${Math.round(job.minQ * 100)}%</p>
-      <small>Better work earns a bonus of up to 15%.</small>
-      <div class="row" role="group" aria-label="Computing mode">${Object.entries(modes).map(([k,v]) => `<button data-mode="${k}">${v}</button>`).join('')}</div>
+    art.innerHTML = `<div class="tag">✦ &nbsp; ${t('sunsetAttic')} &nbsp; ✦</div><i class="${id}"></i><i></i><div id="where"></div>`;
+    panel.innerHTML = `<div class="tag">${shop} · ${job.days} ${t('days')}</div><h2>${task}</h2>
+      <p>${t('baseFee')} <b>${coins(job.reward)}</b> · ${t('targetQuality')} ${Math.round(job.minQ * 100)}%</p>
+      <small>${t('bonus')}</small>
+      <div class="row" role="group" aria-label="${t('computingMode')}">${Object.entries(modes).map(([k,v]) => `<button data-mode="${k}">${v[lang === 'zh' ? 1 : 0]}</button>`).join('')}</div>
       <div id="forecast"></div>
-      <label><input type="checkbox">Review the work yourself<small>+10 quality points for 20 energy each day.</small></label>
-      <progress aria-label="Work completed" max="${job.work}" value="0"></progress>
-      <div class="row"><button id="day">Next day</button><button class="go" id="finish">Finish job ›</button></div>`;
+      <label><input type="checkbox"${state.review ? ' checked' : ''}>${t('review')}<small>${t('reviewHint')}</small></label>
+      <progress aria-label="${t('workCompleted')}" max="${job.work}" value="0"></progress>
+      <div class="row"><button id="day">${t('nextDay')}</button><button class="go" id="finish">${t('finishJob')}</button></div>`;
     const review = panel.querySelector('input'), buttons = panel.querySelectorAll('[data-mode]');
     const project = game.projects[0];
     function update() {
-      document.getElementById('where').textContent = 'Day ' + game.day + '   ·   ' + coins(game.cash) + '   ·   Energy ' + game.energy;
+      document.getElementById('where').textContent = lang === 'zh'
+        ? `${t('day')} ${game.day}   ·   ${coins(game.cash)}   ·   精力 ${game.energy}`
+        : `${t('day')} ${game.day}   ·   ${coins(game.cash)}   ·   Energy ${game.energy}`;
       if (game.delivered) {
         const {income,token} = game.total;
-        panel.innerHTML = `<div class="tag">Day ${game.day} · Delivered</div><h2>Your first payment</h2>
-          <aside>${row('Client payment', coins(income))}${row('Computing bill', '−' + coins(token))}${row('You kept', coins(income-token))}</aside>
+        panel.innerHTML = `<div class="tag">${t('day')} ${game.day} · ${t('delivered')}</div><h2>${t('payment')}</h2>
+          <aside>${row(t('clientPayment'), coins(income))}${row(t('computingBill'), '−' + coins(token))}${row(t('kept'), coins(income-token))}</aside>
           <div class="tag">${shop}</div><blockquote>${letter}</blockquote>
-          <p>You text Mom your first receipt. A thumbs-up. Then, “So… are you working late again?”</p>
-          <button class="go full">Try another contract ↻</button>`;
+          <p>${t('mom')}</p>
+          <button class="go full">${t('tryAnother')}</button>`;
         panel.querySelector('button').onclick = start;
         return;
       }
@@ -119,16 +223,17 @@
       const days = Math.ceil((project.work - project.done) / SIM.teamRate(game, id));
       const fee = SIM.dailyCost(game, game.agents[0]);
       const quality = SIM.teamQuality(game) + (review.checked ? .1 : 0);
-      document.getElementById('forecast').innerHTML = row('Estimated time to finish', days + (days === 1 ? ' day' : ' days')) +
-        row('Computing per day', coins(fee)) + row('Today’s quality', Math.round(quality*100) + '%');
+      document.getElementById('forecast').innerHTML = row(t('estimatedTime'), days + ' ' + (lang === 'zh' ? t('days') : (days === 1 ? t('oneDay') : t('days')))) +
+        row(t('computingPerDay'), coins(fee)) + row(t('todaysQuality'), Math.round(quality*100) + '%');
       panel.querySelector('progress').value = project.done;
     }
     for (const b of buttons) b.onclick = () => { SIM.setMode(game, b.dataset.mode); update(); };
-    review.onchange = () => { SIM.setAction(game, review.checked ? 'review' : 'manage'); update(); };
+    review.onchange = () => { state.review = review.checked; SIM.setAction(game, review.checked ? 'review' : 'manage'); update(); };
     document.getElementById('day').onclick = () => { SIM.tick(game, quiet); update(); };
     document.getElementById('finish').onclick = () => { SIM.runUntil(game, job.days, quiet); update(); };
     update();
   }
+  updateLanguageControl();
   start();
 </script>
 </html>
